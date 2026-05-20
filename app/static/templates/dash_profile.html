@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Profile</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #111;
+    color: #f0f0f0;
+    font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif;
+    font-size: 13px;
+    padding: 16px;
+  }
+  h2 { font-size: 16px; color: #f0f0f0; margin-bottom: 16px; font-weight: 600; }
+  .section-label {
+    font-size: 10px; color: #777; text-transform: uppercase;
+    letter-spacing: 1px; margin-bottom: 8px; margin-top: 16px;
+  }
+  .dot-row { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+  .dot {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 12px; color: #ccc;
+  }
+  .dot span.indicator {
+    width: 8px; height: 8px; border-radius: 50%;
+    display: inline-block; flex-shrink: 0;
+  }
+  .green { background: #00c47a; }
+  .red   { background: #ff4d4d; }
+  .yellow { background: #BA7517; }
+  .stat-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 8px; margin-top: 8px;
+  }
+  .stat-box {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px; padding: 10px; text-align: center;
+  }
+  .stat-val { font-size: 22px; font-weight: 700; color: #f0f0f0; }
+  .stat-lbl { font-size: 10px; color: #777; margin-top: 2px; }
+  .rehearsal-box {
+    background: rgba(0,149,120,0.08);
+    border: 1px solid rgba(0,149,120,0.3);
+    border-radius: 8px; padding: 10px; margin-top: 8px;
+    font-size: 11px; color: #aaa; line-height: 1.6;
+  }
+  .rehearsal-box .status {
+    font-size: 12px; color: #00c47a; font-weight: 600; margin-bottom: 4px;
+  }
+  .blocked-box {
+    background: rgba(186,117,23,0.08);
+    border: 1px solid rgba(186,117,23,0.3);
+    border-radius: 8px; padding: 10px; margin-top: 8px;
+    font-size: 11px; color: #BA7517;
+  }
+  .ts { font-size: 10px; color: #444; margin-top: 12px; }
+  .error { color: #ff4d4d; font-size: 12px; margin-top: 12px; }
+</style>
+</head>
+<body>
+
+<h2>Profile &amp; System</h2>
+
+<div class="section-label">Service Health</div>
+<div class="dot-row" id="service-dots">
+  <div class="dot"><span class="indicator yellow"></span> Loading...</div>
+</div>
+
+<div class="section-label">Memory</div>
+<div class="stat-grid" id="stat-grid">
+  <div class="stat-box"><div class="stat-val">—</div><div class="stat-lbl">resolutions</div></div>
+  <div class="stat-box"><div class="stat-val">—</div><div class="stat-lbl">queued</div></div>
+  <div class="stat-box"><div class="stat-val">—</div><div class="stat-lbl">context chars</div></div>
+  <div class="stat-box"><div class="stat-val">—</div><div class="stat-lbl">spine anchors</div></div>
+</div>
+
+<div id="rehearsal-container"></div>
+<div id="blocked-container"></div>
+<div class="ts" id="timestamp"></div>
+<div class="error" id="error"></div>
+
+<script>
+  const API = '{{ api_base }}';
+
+  const SERVICE_LABELS = {
+    outpost_api:          'Outpost API',
+    execution_engine:     'Execution Engine',
+    contemplation_engine: 'Contemplation Engine',
+    task_engine:          'Task Engine',
+    virtue_gate:          'Virtue Gate',
+    serial_listener:      'Arduino Listener',
+    rog_wake:             'ROG Compiler'
+  };
+
+  async function load() {
+    try {
+      const res = await fetch(`${API}/api/v1/system/status`);
+      const data = await res.json();
+
+      // Service dots
+      const dotsEl = document.getElementById('service-dots');
+      dotsEl.innerHTML = '';
+      const show = ['outpost_api','execution_engine','contemplation_engine',
+                    'task_engine','virtue_gate','serial_listener','rog_wake'];
+      show.forEach(id => {
+        const state = data.services[id] || 'UNKNOWN';
+        const alive = state === 'RUNNING';
+        const label = SERVICE_LABELS[id] || id;
+        dotsEl.innerHTML += `
+          <div class="dot">
+            <span class="indicator ${alive ? 'green' : 'red'}"></span>
+            ${label} <span style="color:#444;margin-left:4px">${state}</span>
+          </div>`;
+      });
+
+      // Compiler special dot
+      const compilerAlive = data.compiler?.live;
+      dotsEl.innerHTML += `
+        <div class="dot" style="margin-top:4px">
+          <span class="indicator ${compilerAlive ? 'green' : 'red'}"></span>
+          Compiler (ROG) ${compilerAlive ? '— ' + (data.compiler.gpu || '') : '— offline'}
+        </div>`;
+
+      // Arduino dot
+      const arduinoAlive = data.arduino?.connected;
+      dotsEl.innerHTML += `
+        <div class="dot">
+          <span class="indicator ${arduinoAlive ? 'green' : 'red'}"></span>
+          Conductor (Arduino) ${arduinoAlive ? '— live' : '— offline'}
+        </div>`;
+
+      // Stats grid
+      const m = data.memory || {};
+      const r = data.rehearsal || {};
+      document.getElementById('stat-grid').innerHTML = `
+        <div class="stat-box">
+          <div class="stat-val">${m.total_resolutions ?? '—'}</div>
+          <div class="stat-lbl">resolutions</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val">${data.queue_depth ?? '—'}</div>
+          <div class="stat-lbl">queued</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val">${r.context_length ? (r.context_length/1000).toFixed(1)+'k' : '—'}</div>
+          <div class="stat-lbl">context chars</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val">${m.spine_anchors ?? '—'}</div>
+          <div class="stat-lbl">spine anchors</div>
+        </div>`;
+
+      // Rehearsal
+      if (r.status) {
+        document.getElementById('rehearsal-container').innerHTML = `
+          <div class="rehearsal-box">
+            <div class="status">Rehearsal: ${r.status}</div>
+            ${r.completed_at ? 'Completed: ' + new Date(r.completed_at).toLocaleTimeString() : ''}
+          </div>`;
+      }
+
+      // Blocked
+      if (data.blocked > 0) {
+        document.getElementById('blocked-container').innerHTML = `
+          <div class="blocked-box">⚠ ${data.blocked} directive${data.blocked > 1 ? 's' : ''} blocked</div>`;
+      }
+
+      document.getElementById('timestamp').textContent =
+        'Updated: ' + new Date(data.timestamp).toLocaleTimeString();
+      document.getElementById('error').textContent = '';
+
+    } catch(e) {
+      document.getElementById('error').textContent = 'Could not reach Outpost API: ' + e.message;
+    }
+  }
+
+  load();
+  setInterval(load, 15000);
+</script>
+</body>
+</html>

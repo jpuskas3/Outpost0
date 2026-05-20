@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maps</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="stylesheet" href="/static/javelin.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #111; color: #f0f0f0;
+    font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif;
+    font-size: 13px; height: 100vh; display: flex; flex-direction: column;
+  }
+  .map-header {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 12px; background: #0d0d0d;
+    border-bottom: 1px solid #222; flex-shrink: 0;
+  }
+  .map-header h3 { font-size: 13px; font-weight: 600; flex: 1; }
+  .layer-tabs {
+    display: flex; gap: 4px; overflow-x: auto; padding: 5px 12px;
+    background: #111; border-bottom: 1px solid #1a1a1a; flex-shrink: 0;
+  }
+  .layer-tab {
+    background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 4px;
+    color: #888; padding: 3px 10px; font-size: 11px; cursor: pointer;
+    white-space: nowrap; flex-shrink: 0; user-select: none;
+  }
+  .layer-tab:hover { border-color: #009578; color: #009578; }
+  .layer-tab.active { background: rgba(0,149,120,0.2); border-color: #009578; color: #009578; }
+  .layer-tab.base-active { background: #009578; border-color: #009578; color: white; }
+  #map {
+    flex: 1; z-index: 1;
+  }
+  .map-footer {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    padding: 5px 12px; background: #0d0d0d;
+    border-top: 1px solid #222; flex-shrink: 0; font-size: 10px; color: #555;
+  }
+  .coords { font-family: monospace; font-size: 10px; color: #555; flex: 1; }
+  .add-layer-btn {
+    background: rgba(83,74,183,0.2); border: 1px solid #534AB7;
+    border-radius: 4px; color: #534AB7; padding: 3px 10px;
+    font-size: 11px; cursor: pointer;
+  }
+  .add-layer-btn:hover { background: #534AB7; color: white; }
+
+  /* Leaflet dark theme overrides */
+  .leaflet-container { background: #1a1a1a; }
+  .leaflet-control-zoom a {
+    background: #1a1a1a; color: #f0f0f0; border-color: #333;
+  }
+  .leaflet-control-zoom a:hover { background: #2a2a2a; }
+  .leaflet-control-attribution {
+    background: rgba(0,0,0,0.6); color: #555; font-size: 9px;
+  }
+  .leaflet-control-attribution a { color: #777; }
+  .leaflet-popup-content-wrapper {
+    background: #1a1a1a; color: #f0f0f0; border: 1px solid #333;
+    border-radius: 6px; box-shadow: 0 2px 12px rgba(0,0,0,0.5);
+  }
+  .leaflet-popup-tip { background: #1a1a1a; }
+  .leaflet-popup-content { margin: 10px 14px; font-size: 12px; }
+  .popup-label { font-weight: 600; color: #f0f0f0; margin-bottom: 4px; }
+  .popup-coords { font-family: monospace; font-size: 10px; color: #777; }
+  .popup-actions { display: flex; gap: 6px; margin-top: 8px; }
+  .popup-btn {
+    background: #1a1a1a; border: 1px solid #333; border-radius: 3px;
+    color: #888; padding: 3px 8px; font-size: 10px; cursor: pointer;
+  }
+  .popup-btn:hover { border-color: #009578; color: #009578; }
+  .popup-btn.danger:hover { border-color: #ff4d4d; color: #ff4d4d; }
+
+  /* Add layer modal */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.85); z-index: 1000;
+    align-items: center; justify-content: center;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: #1a1a1a; border: 1px solid #333; border-radius: 8px;
+    padding: 20px; width: 360px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .modal h3 { font-size: 14px; color: #f0f0f0; }
+  .modal label { font-size: 11px; color: #777; display: block; margin-bottom: 3px; }
+  .modal input, .modal select, .modal textarea {
+    width: 100%; background: #111; border: 1px solid #333; border-radius: 4px;
+    color: #f0f0f0; padding: 6px 8px; font-size: 12px; font-family: inherit;
+  }
+  .modal-btns { display: flex; gap: 8px; }
+  .btn-primary {
+    flex: 1; background: #009578; border: none; border-radius: 4px;
+    color: white; padding: 7px; font-size: 12px; cursor: pointer;
+  }
+  .btn-cancel {
+    background: #2a2a2a; border: 1px solid #333; border-radius: 4px;
+    color: #888; padding: 7px 14px; font-size: 12px; cursor: pointer;
+  }
+  .type-hint {
+    font-size: 10px; color: #555; line-height: 1.6;
+    background: #111; border-radius: 4px; padding: 6px 8px;
+  }
+  .err { color: #ff4d4d; font-size: 11px; }
+  .svc-status { font-size: 10px; }
+</style>
+</head>
+<body>
+
+<div class="map-header">
+  <h3>Maps</h3>
+  <span class="svc-status" id="svc-status" style="color:#555">● loading layers...</span>
+</div>
+
+<div class="layer-tabs" id="layer-tabs">
+  <div style="color:#444;font-size:11px;padding:4px">Loading layers...</div>
+</div>
+
+<div id="map"></div>
+
+<div class="map-footer">
+  <span class="coords" id="coords">Move mouse over map for coordinates</span>
+  <span id="zoom-level" style="font-family:monospace">zoom: —</span>
+  <button class="add-layer-btn" onclick="showAddModal()">+ Add Layer</button>
+</div>
+
+<!-- Add layer modal -->
+<div class="modal-overlay" id="add-modal">
+  <div class="modal">
+    <h3>Add Map Layer</h3>
+    <div>
+      <label>Name</label>
+      <input type="text" id="layer-name" placeholder="My AIS Feed">
+    </div>
+    <div>
+      <label>Type</label>
+      <select id="layer-type" onchange="updateTypeHint()">
+        <option value="tile">Tile Layer (XYZ)</option>
+        <option value="geojson">GeoJSON</option>
+        <option value="ais">AIS Vessel Tracking</option>
+        <option value="nmea">NMEA Instrument Feed</option>
+        <option value="weather">Weather Overlay</option>
+        <option value="track">GPS Track</option>
+        <option value="heatmap">Heatmap</option>
+      </select>
+    </div>
+    <div>
+      <label>URL / Endpoint</label>
+      <input type="text" id="layer-url" placeholder="https://{s}.tile.../{z}/{x}/{y}.png">
+    </div>
+    <div>
+      <label>Attribution (optional)</label>
+      <input type="text" id="layer-attr" placeholder="© Source name">
+    </div>
+    <div class="type-hint" id="layer-type-hint">
+      XYZ tile URL — use {z}/{x}/{y} placeholders. Works with OSM, NOAA, Mapbox, etc.
+    </div>
+    <div class="err" id="modal-err"></div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="hideAddModal()">Cancel</button>
+      <button class="btn-primary" onclick="registerLayer()">Add Layer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const SPATIAL_API = '/spatial-api';
+  let map = null;
+  let layers = [];
+  let leafletLayers = {};
+  let markers = [];
+  let leafletMarkers = {};
+  let pendingMarker = null;
+
+  const TYPE_HINTS = {
+    tile:    'XYZ tile URL — use {z}/{x}/{y} placeholders. Works with OSM, NOAA, Mapbox, etc.',
+    geojson: 'URL to a GeoJSON file or API endpoint returning GeoJSON FeatureCollection.',
+    ais:     'AIS vessel tracking feed — JSON endpoint returning vessel positions.',
+    nmea:    'NMEA instrument feed endpoint — GPS, depth, speed from boat network.',
+    weather: 'Weather data overlay URL — wind, temperature, precipitation tiles.',
+    track:   'GPS track endpoint — returns array of {lat, lng, timestamp} positions.',
+    heatmap: 'Heatmap data endpoint — returns array of {lat, lng, intensity} points.'
+  };
+
+  function initMap() {
+    map = L.map('map', {
+      center: [39.119, -72.78],
+      zoom: 6,
+      zoomControl: true,
+      attributionControl: true
+    });
+
+    // Coordinate display on mousemove
+    map.on('mousemove', (e) => {
+      document.getElementById('coords').textContent =
+        `${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)}`;
+    });
+
+    map.on('zoomend', () => {
+      document.getElementById('zoom-level').textContent = `zoom: ${map.getZoom()}`;
+    });
+
+    // Right-click to add marker
+    map.on('contextmenu', (e) => {
+      showMarkerPopup(e.latlng);
+    });
+
+    loadLayers();
+    loadMarkers();
+  }
+
+  async function loadLayers() {
+    try {
+      const res = await fetch(`${SPATIAL_API}/layers`);
+      const data = await res.json();
+      layers = data.layers || [];
+      renderLayerTabs();
+      applyLayers();
+      document.getElementById('svc-status').textContent = '● ' + layers.length + ' layer' + (layers.length !== 1 ? 's' : '');
+      document.getElementById('svc-status').style.color = '#00c47a';
+    } catch(e) {
+      document.getElementById('svc-status').textContent = '● spatial service offline — using defaults';
+      document.getElementById('svc-status').style.color = '#BA7517';
+      loadFallbackLayers();
+    }
+  }
+
+  function loadFallbackLayers() {
+    layers = [{
+      id: 'osm', name: 'OpenStreetMap', type: 'tile',
+      url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+      attribution: '© OpenStreetMap contributors',
+      config: { maxZoom: 19 }, active: true, base: true
+    }];
+    renderLayerTabs();
+    applyLayers();
+  }
+
+  function renderLayerTabs() {
+    const tabs = document.getElementById('layer-tabs');
+    if (!layers.length) {
+      tabs.innerHTML = '<div style="color:#444;font-size:11px;padding:4px">No layers — add one</div>';
+      return;
+    }
+    tabs.innerHTML = layers.map(l => {
+      const isActive = l.active;
+      const isBase = l.base;
+      const cls = isActive ? (isBase ? 'base-active' : 'active') : '';
+      return `<div class="layer-tab ${cls}" onclick="toggleLayer('${l.id}')">${l.name}</div>`;
+    }).join('');
+  }
+
+  function applyLayers() {
+    // Remove all existing leaflet layers
+    Object.values(leafletLayers).forEach(l => {
+      if (map.hasLayer(l)) map.removeLayer(l);
+    });
+    leafletLayers = {};
+
+    // Apply active layers
+    layers.forEach(layer => {
+      if (!layer.active) return;
+      const lf = buildLeafletLayer(layer);
+      if (lf) {
+        lf.addTo(map);
+        leafletLayers[layer.id] = lf;
+      }
+    });
+  }
+
+  function buildLeafletLayer(layer) {
+    try {
+      switch(layer.type) {
+        case 'tile':
+          return L.tileLayer(layer.url, {
+            attribution: layer.attribution || '',
+            maxZoom: layer.config?.maxZoom || 19,
+            opacity: layer.config?.opacity || 1.0
+          });
+        case 'geojson':
+          // Fetch and render GeoJSON
+          const geoLayer = L.geoJSON(null, {
+            style: { color: '#009578', weight: 2, opacity: 0.8 },
+            pointToLayer: (feature, latlng) =>
+              L.circleMarker(latlng, { radius: 6, color: '#009578', fillOpacity: 0.8 })
+          });
+          fetch(layer.url)
+            .then(r => r.json())
+            .then(data => geoLayer.addData(data))
+            .catch(() => {});
+          return geoLayer;
+        default:
+          return null;
+      }
+    } catch(e) {
+      return null;
+    }
+  }
+
+  async function toggleLayer(id) {
+    try {
+      const res = await fetch(`${SPATIAL_API}/layers/${id}/toggle`, { method: 'POST' });
+      const data = await res.json();
+      // Update local state
+      const layer = layers.find(l => l.id === id);
+      if (layer) layer.active = data.active;
+      renderLayerTabs();
+      applyLayers();
+    } catch(e) {
+      // Fallback: toggle locally
+      const layer = layers.find(l => l.id === id);
+      if (layer) {
+        layer.active = !layer.active;
+        renderLayerTabs();
+        applyLayers();
+      }
+    }
+  }
+
+  async function loadMarkers() {
+    try {
+      const res = await fetch(`${SPATIAL_API}/markers`);
+      const data = await res.json();
+      markers = data.markers || [];
+      renderMarkers();
+    } catch(e) {}
+  }
+
+  function renderMarkers() {
+    // Remove existing markers
+    Object.values(leafletMarkers).forEach(m => {
+      if (map.hasLayer(m)) map.removeLayer(m);
+    });
+    leafletMarkers = {};
+
+    markers.forEach(marker => {
+      const icon = L.divIcon({
+        className: '',
+        html: `<div style="width:12px;height:12px;border-radius:50%;background:${marker.color || '#009578'};border:2px solid white;box-shadow:0 1px 4px rgba(0,0,0,0.5)"></div>`,
+        iconSize: [12, 12],
+        iconAnchor: [6, 6]
+      });
+      const lm = L.marker([marker.lat, marker.lng], { icon })
+        .bindPopup(buildMarkerPopup(marker));
+      lm.addTo(map);
+      leafletMarkers[marker.id] = lm;
+    });
+  }
+
+  function buildMarkerPopup(marker) {
+    const div = document.createElement('div');
+    div.innerHTML = `
+      <div class="popup-label">${marker.label || 'Marker'}</div>
+      <div class="popup-coords">${marker.lat.toFixed(5)}, ${marker.lng.toFixed(5)}</div>
+      ${marker.note ? `<div style="font-size:11px;color:#aaa;margin-top:4px">${marker.note}</div>` : ''}
+      <div class="popup-actions">
+        <button class="popup-btn danger" onclick="deleteMarker('${marker.id}')">Remove</button>
+      </div>`;
+    return div;
+  }
+
+  function showMarkerPopup(latlng) {
+    const label = prompt(`Add marker at ${latlng.lat.toFixed(5)}, ${latlng.lng.toFixed(5)}\nLabel (optional):`);
+    if (label === null) return; // cancelled
+    addMarker(latlng.lat, latlng.lng, label);
+  }
+
+  async function addMarker(lat, lng, label) {
+    try {
+      const res = await fetch(`${SPATIAL_API}/markers/add`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lat, lng, label: label || '', type: 'point' })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        markers.push(data.marker);
+        renderMarkers();
+      }
+    } catch(e) {}
+  }
+
+  async function deleteMarker(id) {
+    try {
+      await fetch(`${SPATIAL_API}/markers/${id}`, { method: 'DELETE' });
+      markers = markers.filter(m => m.id !== id);
+      renderMarkers();
+    } catch(e) {}
+  }
+
+  function showAddModal() {
+    document.getElementById('add-modal').classList.add('show');
+    document.getElementById('modal-err').textContent = '';
+  }
+
+  function hideAddModal() {
+    document.getElementById('add-modal').classList.remove('show');
+    document.getElementById('layer-name').value = '';
+    document.getElementById('layer-url').value = '';
+    document.getElementById('layer-attr').value = '';
+  }
+
+  function updateTypeHint() {
+    const type = document.getElementById('layer-type').value;
+    document.getElementById('layer-type-hint').textContent = TYPE_HINTS[type] || '';
+  }
+
+  async function registerLayer() {
+    const name = document.getElementById('layer-name').value.trim();
+    const type = document.getElementById('layer-type').value;
+    const url  = document.getElementById('layer-url').value.trim();
+    const attr = document.getElementById('layer-attr').value.trim();
+    if (!name) { document.getElementById('modal-err').textContent = 'Name required'; return; }
+    if (!url)  { document.getElementById('modal-err').textContent = 'URL required'; return; }
+    try {
+      const res = await fetch(`${SPATIAL_API}/layers/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, type, url, attribution: attr, active: true, base: type === 'tile' })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        hideAddModal();
+        await loadLayers();
+      } else {
+        document.getElementById('modal-err').textContent = data.error || 'Failed';
+      }
+    } catch(e) {
+      document.getElementById('modal-err').textContent = 'Could not reach spatial service: ' + e.message;
+    }
+  }
+
+  // Init
+  initMap();
+  setInterval(loadMarkers, 30000);
+</script>
+</body>
+</html>

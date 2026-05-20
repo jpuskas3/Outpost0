@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #111; color: #f0f0f0; font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; display: flex; height: 100vh; }
+  .layout { display: flex; flex: 1; overflow: hidden; }
+  .primary { flex: 1; padding: 16px; overflow-y: auto; border-right: 1px solid #222; }
+  .sidebar { width: 220px; padding: 12px; background: #0d0d0d; overflow-y: auto; flex-shrink: 0; }
+  h2 { font-size: 15px; font-weight: 600; margin-bottom: 12px; }
+  .section-label { font-size: 10px; color: #777; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; margin-top: 14px; }
+  .build-form { background: rgba(83,74,183,0.06); border: 1px solid rgba(83,74,183,0.3); border-radius: 8px; padding: 14px; margin-bottom: 12px; }
+  label { font-size: 11px; color: #aaa; display: block; margin-bottom: 4px; margin-top: 8px; }
+  input[type="text"], select, textarea {
+    width: 100%; background: #1a1a1a; border: 1px solid #333; border-radius: 4px;
+    color: #f0f0f0; padding: 6px 8px; font-size: 12px; font-family: inherit;
+  }
+  textarea { min-height: 60px; resize: vertical; }
+  .btn { background: #009578; border: none; border-radius: 5px; color: white; padding: 7px 16px; font-size: 12px; cursor: pointer; margin-top: 10px; }
+  .btn:hover { background: #007a62; }
+  .btn.secondary { background: rgba(83,74,183,0.2); border: 1px solid #534AB7; color: #534AB7; }
+  .template-card { background: rgba(255,255,255,0.03); border: 1px solid #222; border-radius: 6px; padding: 10px; margin-bottom: 6px; cursor: pointer; }
+  .template-card:hover { border-color: #534AB7; }
+  .template-name { font-size: 12px; font-weight: 600; color: #ccc; }
+  .template-desc { font-size: 10px; color: #555; margin-top: 2px; }
+  .sidebar h3 { font-size: 11px; color: #777; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+  .lib-row { padding: 5px 0; border-bottom: 1px solid #1a1a1a; font-size: 11px; color: #888; }
+  .nav-btn { width: 100%; background: rgba(255,255,255,0.03); border: 1px solid #333; border-radius: 5px; color: #aaa; padding: 6px; font-size: 11px; cursor: pointer; margin-top: 5px; text-align: center; }
+  .nav-btn:hover { border-color: #534AB7; color: #534AB7; }
+  .log-feed { background: #0a0a0a; border: 1px solid #222; border-radius: 6px; padding: 8px; height: 80px; overflow-y: auto; font-family: monospace; font-size: 11px; color: #666; margin-top: 8px; }
+  .ts { font-size: 10px; color: #333; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <div class="primary">
+    <h2>Build — Deploy New Container</h2>
+
+    <div class="section-label">Templates</div>
+    <div class="template-card" onclick="useTemplate('scraper')">
+      <div class="template-name">Web Scraper Bot</div>
+      <div class="template-desc">Scheduled data collection from configured sources</div>
+    </div>
+    <div class="template-card" onclick="useTemplate('api_bridge')">
+      <div class="template-name">API Bridge</div>
+      <div class="template-desc">Proxy and transform external API data into Outpost</div>
+    </div>
+    <div class="template-card" onclick="useTemplate('email_listener')">
+      <div class="template-name">Email Listener</div>
+      <div class="template-desc">Monitor inbox and route messages to AI directive queue</div>
+    </div>
+    <div class="template-card" onclick="useTemplate('data_processor')">
+      <div class="template-name">Data Processor</div>
+      <div class="template-desc">Transform and store structured data from any source</div>
+    </div>
+
+    <div class="section-label">Custom Build</div>
+    <div class="build-form">
+      <label>Container Name</label>
+      <input type="text" id="build-name" placeholder="my-bot">
+      <label>Base Image</label>
+      <select id="build-base">
+        <option value="python:3.11-slim">python:3.11-slim</option>
+        <option value="python:3.9-slim">python:3.9-slim</option>
+        <option value="node:18-slim">node:18-slim</option>
+        <option value="alpine:latest">alpine:latest</option>
+      </select>
+      <label>Description</label>
+      <textarea id="build-desc" placeholder="What does this container do?"></textarea>
+      <label>Entry Command</label>
+      <input type="text" id="build-cmd" placeholder="python3 main.py">
+      <button class="btn" onclick="queueBuild()">Queue Build</button>
+    </div>
+
+    <div class="log-feed" id="log-feed">Build log will appear here...</div>
+  </div>
+
+  <!-- Sidebar: Library volumes -->
+  <div class="sidebar">
+    <h3>Library — Volumes</h3>
+    <div class="lib-row">instance/ — user DBs</div>
+    <div class="lib-row">4instance/ — auth</div>
+    <div class="lib-row">data/apps/ — deployed</div>
+    <div class="lib-row">data/cache/ — scraped</div>
+    <div class="lib-row">data/logs/ — logs</div>
+
+    <div style="margin-top:12px">
+      <h3>Navigate</h3>
+      <button class="nav-btn" onclick="parent.changeIframe2('/lib_volumes')">→ Volumes</button>
+      <button class="nav-btn" onclick="parent.changeIframe3('/lab_containers')">→ Containers</button>
+    </div>
+    <div class="ts" id="sidebar-ts"></div>
+  </div>
+</div>
+
+<script>
+  const API = '{{ api_base }}';
+  let log = [];
+
+  function addLog(text) {
+    const ts = new Date().toLocaleTimeString();
+    log.push(`[${ts}] ${text}`);
+    const el = document.getElementById('log-feed');
+    el.textContent = log.slice(-10).join('\n');
+    el.scrollTop = el.scrollHeight;
+  }
+
+  function useTemplate(type) {
+    const templates = {
+      scraper: { name: 'web-scraper', cmd: 'python3 scraper.py', desc: 'Scheduled web scraper bot' },
+      api_bridge: { name: 'api-bridge', cmd: 'python3 bridge.py', desc: 'API bridge and transformer' },
+      email_listener: { name: 'email-listener', cmd: 'python3 email_listener.py', desc: 'Gmail IMAP monitor and directive router' },
+      data_processor: { name: 'data-processor', cmd: 'python3 processor.py', desc: 'Data transformation pipeline' }
+    };
+    const t = templates[type];
+    if (t) {
+      document.getElementById('build-name').value = t.name;
+      document.getElementById('build-cmd').value = t.cmd;
+      document.getElementById('build-desc').value = t.desc;
+      addLog(`Template loaded: ${type}`);
+    }
+  }
+
+  async function queueBuild() {
+    const name = document.getElementById('build-name').value.trim();
+    const desc = document.getElementById('build-desc').value.trim();
+    const cmd = document.getElementById('build-cmd').value.trim();
+    const base = document.getElementById('build-base').value;
+    if (!name) { addLog('⚠ Container name required'); return; }
+    addLog(`→ Queuing build: ${name}`);
+    try {
+      const res = await fetch(`${API}/api/v1/directive`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          user_utterance: `Build and deploy container: ${name}. Base: ${base}. Command: ${cmd}. Description: ${desc}`,
+          source: 'javelin_lab_build', urgency: 'medium',
+          domain: 'homelab', virtue_tags: ['precision','accountability'], deadline: null
+        })
+      });
+      const data = await res.json();
+      if (res.ok) addLog(`✓ Build queued — ${(data.directive_id||'').slice(0,8)}`);
+      else addLog(`⚠ Failed — ${data.detail||'error'}`);
+    } catch(e) { addLog(`⚠ ${e.message}`); }
+  }
+
+  document.getElementById('sidebar-ts').textContent = 'Updated: ' + new Date().toLocaleTimeString();
+</script>
+</body>
+</html>

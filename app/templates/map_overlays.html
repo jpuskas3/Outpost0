@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Map Overlays</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #111; color: #f0f0f0; font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; display: flex; height: 100vh; }
+  .layout { display: flex; flex: 1; overflow: hidden; }
+  .primary { flex: 1; padding: 16px; overflow-y: auto; border-right: 1px solid #222; }
+  .sidebar { width: 220px; padding: 12px; background: #0d0d0d; overflow-y: auto; flex-shrink: 0; }
+  h2 { font-size: 15px; font-weight: 600; margin-bottom: 12px; }
+  .section-label { font-size: 10px; color: #777; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; margin-top: 14px; }
+  .overlay-card { background: rgba(255,255,255,0.03); border: 1px solid #222; border-radius: 8px; padding: 12px; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; }
+  .ov-info .name { font-size: 13px; font-weight: 500; color: #f0f0f0; }
+  .ov-info .desc { font-size: 11px; color: #555; margin-top: 2px; }
+  .toggle { width: 36px; height: 20px; background: #333; border-radius: 10px; cursor: pointer; position: relative; transition: background 0.2s; flex-shrink: 0; }
+  .toggle.on { background: #009578; }
+  .toggle::after { content: ''; position: absolute; width: 16px; height: 16px; background: white; border-radius: 50%; top: 2px; left: 2px; transition: left 0.2s; }
+  .toggle.on::after { left: 18px; }
+  .sidebar h3 { font-size: 11px; color: #777; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+  .net-row { display: flex; align-items: center; gap: 6px; padding: 5px 0; font-size: 11px; color: #ccc; border-bottom: 1px solid #1a1a1a; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; }
+  .green { background: #00c47a; } .red { background: #ff4d4d; } .purple { background: #534AB7; }
+  .nav-btn { width: 100%; background: rgba(255,255,255,0.03); border: 1px solid #333; border-radius: 5px; color: #aaa; padding: 6px; font-size: 11px; cursor: pointer; margin-top: 5px; text-align: center; }
+  .nav-btn:hover { border-color: #009578; color: #009578; }
+  .ts { font-size: 10px; color: #333; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <div class="primary">
+    <h2>Map Overlays</h2>
+
+    <div class="section-label">Environmental</div>
+    <div class="overlay-card">
+      <div class="ov-info"><div class="name">Wind</div><div class="desc">Live wind speed and direction — Open-Meteo</div></div>
+      <div class="toggle" id="ov-wind" onclick="toggleOverlay('ov-wind')"></div>
+    </div>
+    <div class="overlay-card">
+      <div class="ov-info"><div class="name">Temperature</div><div class="desc">Live surface temperature — Open-Meteo</div></div>
+      <div class="toggle" id="ov-temp" onclick="toggleOverlay('ov-temp')"></div>
+    </div>
+    <div class="overlay-card">
+      <div class="ov-info"><div class="name">Precipitation</div><div class="desc">Live precipitation overlay — Open-Meteo</div></div>
+      <div class="toggle" id="ov-precip" onclick="toggleOverlay('ov-precip')"></div>
+    </div>
+
+    <div class="section-label">Network Topology</div>
+    <div class="overlay-card">
+      <div class="ov-info"><div class="name">Node Locations</div><div class="desc">Show Mac mini, Samsung, ROG positions on map</div></div>
+      <div class="toggle" id="ov-nodes" onclick="toggleOverlay('ov-nodes')"></div>
+    </div>
+    <div class="overlay-card">
+      <div class="ov-info"><div class="name">Signal Strength</div><div class="desc">WiFi and network signal quality overlay</div></div>
+      <div class="toggle" id="ov-signal" onclick="toggleOverlay('ov-signal')"></div>
+    </div>
+
+    <div class="section-label">Activity</div>
+    <div class="overlay-card">
+      <div class="ov-info"><div class="name">InReach Track</div><div class="desc">Garmin InReach position history</div></div>
+      <div class="toggle" id="ov-track" onclick="toggleOverlay('ov-track')"></div>
+    </div>
+    <div class="overlay-card">
+      <div class="ov-info"><div class="name">Directive Heatmap</div><div class="desc">Geographic distribution of directive activity</div></div>
+      <div class="toggle" id="ov-heatmap" onclick="toggleOverlay('ov-heatmap')"></div>
+    </div>
+  </div>
+
+  <!-- Sidebar: Network connection -->
+  <div class="sidebar">
+    <h3>Network — Nodes</h3>
+    <div id="net-list"><div style="color:#444;font-size:11px">Loading...</div></div>
+    <div style="margin-top:12px">
+      <h3>Navigate</h3>
+      <button class="nav-btn" onclick="parent.changeIframe4('/networks')">→ Networks</button>
+      <button class="nav-btn" onclick="parent.changeIframe6('/maps')">→ Maps</button>
+    </div>
+    <div class="ts" id="sidebar-ts"></div>
+  </div>
+</div>
+
+<script>
+  const API = '{{ api_base }}';
+  const SPATIAL_API = '/spatial-api';
+
+  // Layer ID mapping — overlay card id → spatial layer id
+  const LAYER_MAP = {
+    'ov-wind':      'weather_wind',
+    'ov-temp':      'weather_temp',
+    'ov-precip':    'weather_precip',
+    'ov-nodes':     'network_nodes',
+    'ov-signal':    'network_signal',
+    'ov-track':     'inreach_track',
+    'ov-heatmap':   'directive_heatmap',
+    'ov-tide':      'tide_data',
+    'ov-sst':       'sea_surface_temp'
+  };
+
+  let layerStates = {};
+
+  async function loadLayers() {
+    try {
+      const res = await fetch(`${SPATIAL_API}/layers`);
+      const data = await res.json();
+      (data.layers || []).forEach(l => { layerStates[l.id] = l.active; });
+      syncToggles();
+    } catch(e) {}
+  }
+
+  function syncToggles() {
+    Object.entries(LAYER_MAP).forEach(([cardId, layerId]) => {
+      const toggle = document.getElementById(cardId);
+      if (!toggle) return;
+      if (layerStates[layerId]) {
+        toggle.classList.add('on');
+      } else {
+        toggle.classList.remove('on');
+      }
+    });
+  }
+
+  async function toggleOverlay(cardId) {
+    const layerId = LAYER_MAP[cardId];
+    if (!layerId) {
+      // No spatial layer yet — just toggle visually
+      document.getElementById(cardId).classList.toggle('on');
+      return;
+    }
+    try {
+      const res = await fetch(`${SPATIAL_API}/layers/${layerId}/toggle`, { method: 'POST' });
+      const data = await res.json();
+      layerStates[layerId] = data.active;
+      syncToggles();
+    } catch(e) {
+      // Fallback: toggle visually
+      document.getElementById(cardId).classList.toggle('on');
+    }
+  }
+
+  async function loadNetwork() {
+    try {
+      const res = await fetch(`${API}/api/v1/system/status`);
+      const data = await res.json();
+      const nodes = [
+        { label: 'Mac Mini', alive: data.services?.outpost_api === 'RUNNING', color: 'green' },
+        { label: 'ROG', alive: data.compiler?.live, color: 'purple' },
+        { label: 'Arduino', alive: data.arduino?.connected, color: 'green' },
+        { label: 'Samsung', alive: false, color: 'red' }
+      ];
+      document.getElementById('net-list').innerHTML = nodes.map(n => `
+        <div class="net-row"><span class="dot ${n.alive ? n.color : 'red'}"></span>${n.label}</div>`).join('');
+      document.getElementById('sidebar-ts').textContent = 'Updated: ' + new Date().toLocaleTimeString();
+    } catch(e) {}
+  }
+
+  loadLayers();
+  loadNetwork();
+  setInterval(loadNetwork, 15000);
+  setInterval(loadLayers, 30000);
+</script>
+</body>
+</html>

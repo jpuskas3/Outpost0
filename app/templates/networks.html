@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Networks</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #111; color: #f0f0f0;
+    font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif;
+    font-size: 13px; padding: 16px;
+  }
+  h2 { font-size: 16px; color: #f0f0f0; margin-bottom: 16px; font-weight: 600; }
+  .section-label {
+    font-size: 10px; color: #777; text-transform: uppercase;
+    letter-spacing: 1px; margin-bottom: 8px; margin-top: 16px;
+  }
+  .node-card {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px; padding: 12px; margin-bottom: 8px;
+  }
+  .node-header {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; font-weight: 600; margin-bottom: 6px;
+  }
+  .node-detail { font-size: 11px; color: #777; line-height: 1.8; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  .green  { background: #00c47a; }
+  .red    { background: #ff4d4d; }
+  .yellow { background: #BA7517; }
+  .purple { background: #534AB7; }
+  .queue-row { display: flex; gap: 8px; margin-top: 8px; }
+  .queue-box {
+    flex: 1; background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px; padding: 10px; text-align: center;
+  }
+  .queue-val { font-size: 20px; font-weight: 700; }
+  .queue-lbl { font-size: 10px; color: #777; margin-top: 2px; }
+  .ts { font-size: 10px; color: #444; margin-top: 12px; }
+  .error { color: #ff4d4d; font-size: 12px; margin-top: 8px; }
+</style>
+</head>
+<body>
+
+<h2>Network</h2>
+
+<div class="section-label">Nodes</div>
+
+<div class="node-card" id="macmini-card">
+  <div class="node-header">
+    <span class="dot yellow"></span> Mac Mini — Loading...
+  </div>
+  <div class="node-detail" id="macmini-detail">Checking...</div>
+</div>
+
+<div class="node-card" id="samsung-card">
+  <div class="node-header">
+    <span class="dot red" id="samsung-dot"></span>
+    <span id="samsung-title">Samsung Gateway — Checking...</span>
+  </div>
+  <div class="node-detail" id="samsung-detail">Waiting for heartbeat...</div>
+</div>
+
+<div class="node-card" id="rog-card">
+  <div class="node-header">
+    <span class="dot yellow" id="rog-dot"></span>
+    <span id="rog-title">ASUS ROG — Checking...</span>
+  </div>
+  <div class="node-detail" id="rog-detail"></div>
+</div>
+
+<div class="node-card">
+  <div class="node-header">
+    <span class="dot red" id="arduino-dot"></span>
+    <span id="arduino-title">Arduino — Checking...</span>
+  </div>
+  <div class="node-detail" id="arduino-detail"></div>
+</div>
+
+<div class="section-label">Task Queue</div>
+<div class="queue-row" id="queue-row">
+  <div class="queue-box"><div class="queue-val">—</div><div class="queue-lbl">queued</div></div>
+  <div class="queue-box"><div class="queue-val">—</div><div class="queue-lbl">blocked</div></div>
+  <div class="queue-box"><div class="queue-val">—</div><div class="queue-lbl">resolved</div></div>
+</div>
+
+<div class="ts" id="timestamp"></div>
+<div class="error" id="error"></div>
+
+<script>
+  const API = '{{ api_base }}';
+
+  async function load() {
+    try {
+      const res = await fetch(`${API}/api/v1/system/status`);
+      const data = await res.json();
+
+      // Mac mini
+      const apiRunning = data.services?.outpost_api === 'RUNNING';
+      document.querySelector('#macmini-card .node-header').innerHTML = `
+        <span class="dot ${apiRunning ? 'green' : 'red'}"></span>
+        Mac Mini — ${apiRunning ? 'Online' : 'Offline'} — 10.0.0.170`;
+      document.getElementById('macmini-detail').innerHTML =
+        Object.entries(data.services || {})
+          .filter(([k]) => !['javelin_login','javelin_stack','startup_cleanup'].includes(k))
+          .map(([k,v]) => `${k}: <span style="color:${v==='RUNNING'?'#00c47a':'#ff4d4d'}">${v}</span>`)
+          .join('<br>');
+
+      // Samsung gateway — from heartbeat
+      const gw = data.gateway || {};
+      const gwAlive = gw.live === true;
+      document.getElementById('samsung-dot').className = `dot ${gwAlive ? 'green' : 'red'}`;
+      document.getElementById('samsung-title').textContent =
+        `Samsung Gateway — ${gwAlive ? 'Online' : 'Offline'} — ${gw.ip || '10.0.0.130'}`;
+      document.getElementById('samsung-detail').textContent = gwAlive
+        ? `Port ${gw.port || 80} · Last seen: ${gw.last_seen ? new Date(gw.last_seen).toLocaleTimeString() : '—'}`
+        : 'No heartbeat received — gateway may be offline';
+
+      // ROG
+      const comp = data.compiler || {};
+      const rogAlive = comp.live;
+      document.getElementById('rog-dot').className = `dot ${rogAlive ? 'purple' : 'red'}`;
+      document.getElementById('rog-title').textContent =
+        `ASUS ROG — ${rogAlive ? 'Online' : 'Offline'} — 10.0.0.129`;
+      document.getElementById('rog-detail').innerHTML = rogAlive
+        ? `GPU: ${comp.gpu || 'unknown'} · Last seen: ${new Date(comp.last_seen).toLocaleTimeString()}`
+        : 'Compiler offline — wake on demand';
+
+      // Arduino
+      const ard = data.arduino || {};
+      document.getElementById('arduino-dot').className = `dot ${ard.connected ? 'green' : 'red'}`;
+      document.getElementById('arduino-title').textContent =
+        `Arduino — ${ard.connected ? 'Live' : 'Offline'}`;
+      document.getElementById('arduino-detail').textContent =
+        ard.connected ? 'Reflective filter active' : 'Serial listener waiting';
+
+      // Queue
+      document.getElementById('queue-row').innerHTML = `
+        <div class="queue-box">
+          <div class="queue-val">${data.queue_depth ?? '—'}</div>
+          <div class="queue-lbl">queued</div>
+        </div>
+        <div class="queue-box">
+          <div class="queue-val" style="color:${(data.blocked||0)>0?'#BA7517':'#f0f0f0'}">${data.blocked ?? '—'}</div>
+          <div class="queue-lbl">blocked</div>
+        </div>
+        <div class="queue-box">
+          <div class="queue-val">${data.memory?.total_resolutions ?? '—'}</div>
+          <div class="queue-lbl">resolved</div>
+        </div>`;
+
+      document.getElementById('timestamp').textContent =
+        'Updated: ' + new Date(data.timestamp).toLocaleTimeString();
+      document.getElementById('error').textContent = '';
+    } catch(e) {
+      document.getElementById('error').textContent = 'Could not reach API: ' + e.message;
+    }
+  }
+
+  load();
+  setInterval(load, 15000);
+</script>
+</body>
+</html>

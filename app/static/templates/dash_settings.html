@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #111; color: #f0f0f0;
+    font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif;
+    font-size: 13px; padding: 0;
+    display: flex; flex-direction: column; height: 100vh;
+  }
+  .layout { display: flex; flex: 1; overflow: hidden; }
+  .primary { flex: 1; padding: 16px; overflow-y: auto; border-right: 1px solid #222; }
+  .sidebar { width: 220px; padding: 12px; background: #0d0d0d; overflow-y: auto; flex-shrink: 0; }
+  h2 { font-size: 15px; font-weight: 600; color: #f0f0f0; margin-bottom: 12px; }
+  .section-label {
+    font-size: 10px; color: #777; text-transform: uppercase;
+    letter-spacing: 1px; margin-bottom: 8px; margin-top: 14px;
+  }
+  .setting-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 12px; background: rgba(255,255,255,0.03);
+    border: 1px solid #222; border-radius: 6px; margin-bottom: 6px;
+  }
+  .setting-label { font-size: 12px; color: #ccc; }
+  .setting-desc { font-size: 10px; color: #555; margin-top: 2px; }
+  .toggle {
+    width: 36px; height: 20px; background: #333; border-radius: 10px;
+    cursor: pointer; position: relative; transition: background 0.2s; flex-shrink: 0;
+  }
+  .toggle.on { background: #009578; }
+  .toggle::after {
+    content: ''; position: absolute; width: 16px; height: 16px;
+    background: white; border-radius: 50%; top: 2px; left: 2px;
+    transition: left 0.2s;
+  }
+  .toggle.on::after { left: 18px; }
+  .input-row {
+    padding: 10px 12px; background: rgba(255,255,255,0.03);
+    border: 1px solid #222; border-radius: 6px; margin-bottom: 6px;
+  }
+  input[type="text"], input[type="number"] {
+    width: 100%; background: #1a1a1a; border: 1px solid #333;
+    border-radius: 4px; color: #f0f0f0; padding: 6px 8px;
+    font-size: 12px; margin-top: 4px;
+  }
+  .btn {
+    background: #009578; border: none; border-radius: 5px;
+    color: white; padding: 6px 14px; font-size: 12px;
+    cursor: pointer; margin-top: 8px;
+  }
+  .btn:hover { background: #007a62; }
+  .btn.secondary {
+    background: rgba(83,74,183,0.2); border: 1px solid #534AB7; color: #534AB7;
+  }
+  /* Sidebar */
+  .sidebar h3 { font-size: 11px; color: #777; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+  .node-row { display: flex; align-items: center; gap: 6px; padding: 5px 0; font-size: 11px; color: #ccc; border-bottom: 1px solid #1a1a1a; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .green { background: #00c47a; }
+  .red { background: #ff4d4d; }
+  .purple { background: #534AB7; }
+  .nav-btn {
+    width: 100%; background: rgba(255,255,255,0.03); border: 1px solid #333;
+    border-radius: 5px; color: #aaa; padding: 6px; font-size: 11px;
+    cursor: pointer; margin-top: 5px; text-align: center;
+  }
+  .nav-btn:hover { border-color: #009578; color: #009578; }
+  .ts { font-size: 10px; color: #333; margin-top: 8px; }
+  .saved { color: #00c47a; font-size: 11px; display: none; margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <div class="primary">
+    <h2>Settings — System Configuration</h2>
+
+    <div class="section-label">AI Behavior</div>
+
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">Auto-rehearsal on connect</div>
+        <div class="setting-desc">AI rebuilds session memory when HQ connects</div>
+      </div>
+      <div class="toggle on" id="toggle-rehearsal" onclick="toggleSetting(this)"></div>
+    </div>
+
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">Virtue gate enforcement</div>
+        <div class="setting-desc">All directives pass through ethical filter</div>
+      </div>
+      <div class="toggle on" id="toggle-virtue" onclick="toggleSetting(this)"></div>
+    </div>
+
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">Contemplation engine</div>
+        <div class="setting-desc">Background autonomous reasoning active</div>
+      </div>
+      <div class="toggle on" id="toggle-contemplate" onclick="toggleSetting(this)"></div>
+    </div>
+
+    <div class="section-label">Network</div>
+
+    <div class="input-row">
+      <div class="setting-label">Mac Mini IP</div>
+      <div class="setting-desc">Primary API node address</div>
+      <input type="text" id="macmini-ip" value="10.0.0.170">
+    </div>
+
+    <div class="input-row">
+      <div class="setting-label">Samsung Gateway IP</div>
+      <div class="setting-desc">Public-facing gateway address</div>
+      <input type="text" id="samsung-ip" value="10.0.0.130">
+    </div>
+
+    <div class="input-row">
+      <div class="setting-label">ROG Compiler IP</div>
+      <div class="setting-desc">Matrix compilation node</div>
+      <input type="text" id="rog-ip" value="10.0.0.129">
+    </div>
+
+    <div class="section-label">Session</div>
+
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">Arduino reflective filter</div>
+        <div class="setting-desc">Physical environment sensing active</div>
+      </div>
+      <div class="toggle on" id="toggle-arduino" onclick="toggleSetting(this)"></div>
+    </div>
+
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">ROG wake on demand</div>
+        <div class="setting-desc">Compiler node wakes when needed</div>
+      </div>
+      <div class="toggle on" id="toggle-rog" onclick="toggleSetting(this)"></div>
+    </div>
+
+    <button class="btn" onclick="saveSettings()">Save Settings</button>
+    <div class="saved" id="saved-msg">✓ Settings saved</div>
+  </div>
+
+  <!-- Sidebar: Network connection panel -->
+  <div class="sidebar">
+    <h3>Network — Live</h3>
+    <div id="node-list"><div style="color:#444;font-size:11px">Loading...</div></div>
+
+    <div style="margin-top:12px">
+      <h3>Navigate</h3>
+      <button class="nav-btn" onclick="parent.changeIframe4('/networks')">→ Networks</button>
+      <button class="nav-btn" onclick="parent.changeIframe4('/map_overlays')">→ Overlays</button>
+    </div>
+
+    <div class="ts" id="sidebar-ts"></div>
+  </div>
+</div>
+
+<script>
+  const API = '{{ api_base }}';
+
+  function toggleSetting(el) {
+    el.classList.toggle('on');
+  }
+
+  function saveSettings() {
+    localStorage.setItem('settings', JSON.stringify({
+      rehearsal: document.getElementById('toggle-rehearsal').classList.contains('on'),
+      virtue: document.getElementById('toggle-virtue').classList.contains('on'),
+      contemplate: document.getElementById('toggle-contemplate').classList.contains('on'),
+      arduino: document.getElementById('toggle-arduino').classList.contains('on'),
+      rog: document.getElementById('toggle-rog').classList.contains('on'),
+      macminiIp: document.getElementById('macmini-ip').value,
+      samsungIp: document.getElementById('samsung-ip').value,
+      rogIp: document.getElementById('rog-ip').value
+    }));
+    const msg = document.getElementById('saved-msg');
+    msg.style.display = 'block';
+    setTimeout(() => msg.style.display = 'none', 2000);
+  }
+
+  function loadSettings() {
+    const s = JSON.parse(localStorage.getItem('settings') || '{}');
+    if (s.macminiIp) document.getElementById('macmini-ip').value = s.macminiIp;
+    if (s.samsungIp) document.getElementById('samsung-ip').value = s.samsungIp;
+    if (s.rogIp) document.getElementById('rog-ip').value = s.rogIp;
+    ['rehearsal','virtue','contemplate','arduino','rog'].forEach(k => {
+      if (s[k] === false) {
+        document.getElementById(`toggle-${k}`).classList.remove('on');
+      }
+    });
+  }
+
+  async function loadNetworkStatus() {
+    try {
+      const res = await fetch(`${API}/api/v1/system/status`);
+      const data = await res.json();
+      const services = data.services || {};
+      const nodes = [
+        { label: 'Outpost API', alive: services.outpost_api === 'RUNNING', color: 'green' },
+        { label: 'Redis', alive: true, color: 'green' },
+        { label: 'Flask Container', alive: !!data.services, color: 'green' },
+        { label: 'ROG Compiler', alive: data.compiler?.live, color: 'purple' },
+        { label: 'Arduino', alive: data.arduino?.connected, color: 'green' },
+        { label: 'Samsung', alive: false, color: 'red' }
+      ];
+      document.getElementById('node-list').innerHTML = nodes.map(n => `
+        <div class="node-row">
+          <span class="dot ${n.alive ? n.color : 'red'}"></span>
+          ${n.label}
+        </div>`).join('');
+      document.getElementById('sidebar-ts').textContent =
+        'Updated: ' + new Date().toLocaleTimeString();
+    } catch(e) {}
+  }
+
+  loadSettings();
+  loadNetworkStatus();
+  setInterval(loadNetworkStatus, 15000);
+</script>
+</body>
+</html>

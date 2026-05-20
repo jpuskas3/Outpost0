@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<title>Javelin</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="stylesheet" href="/static/javelin.css">
+<style>
+  .section-tab {
+    display: block; width: 100%; background: #0d0d0d;
+    border: none; border-bottom: none;
+    color: #555; font-size: 11px; font-family: inherit;
+    text-transform: uppercase; letter-spacing: 2px;
+    padding: 7px 16px; text-align: left; cursor: pointer;
+    transition: color 0.15s, background 0.15s;
+  }
+  .section-tab:hover { color: #009578; background: #111; }
+  .section-tab.open { color: #009578; }
+  .section-tab::before { content: "▶ "; font-size: 9px; }
+  .section-tab.open::before { content: "▼ "; }
+  .section-body { display: none; }
+  .section-body.open { display: block; }
+
+  /* Open Container border */
+  .open-container-field {
+    border: 1px solid #1a1a1a;
+    border-radius: 6px;
+    margin: 8px 4px;
+    padding: 0;
+  }
+  .open-container-label {
+    font-size: 9px; color: #333; text-transform: uppercase;
+    letter-spacing: 3px; padding: 6px 12px 0 12px;
+    text-align: left;
+  }
+
+  /* Inner sub-section tabs — teal filled to distinguish */
+  .sub-section-tab {
+    display: block; width: 100%; background: #0d0d0d;
+    border: none; border-bottom: none;
+    color: #444; font-size: 10px; font-family: inherit;
+    text-transform: uppercase; letter-spacing: 2px;
+    padding: 6px 24px; text-align: left; cursor: pointer;
+    transition: color 0.15s, background 0.15s;
+  }
+  .sub-section-tab:hover { color: #009578; background: #111; }
+  .sub-section-tab.open { color: #009578; background: rgba(0,149,120,0.05); }
+  .sub-section-tab::before { content: "▶ "; font-size: 8px; }
+  .sub-section-tab.open::before { content: "▼ "; }
+</style>
+</head>
+<body>
+
+<div class="headerI">
+  <h4>Welcome to Javelin</h4>
+</div>
+
+<div class="filler">
+  <p>
+   <button><a target="_blank" href="https://www.youtube.com">Youtube</a></button>
+   <button><a target="_blank" href="https://github.com/login">Github</a></button>
+   <button><a target="_blank" href="https://chatgpt.com/">Chat GPT</a></button>
+   <button><a target="_blank" href="https://w3schools.com/">w3schools</a></button>
+   <button><a target="_blank" href="https://www.pythonguis.com/pyqt5/">PyQt GUI Tutorial</a></button>
+   <button><a target="_blank" href="/project">TRY IT</a></button>
+  </p>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- 1 — PROFILE                                                     -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<hr id="profile" style="width:100%;height:6px;border:none;display:block;margin:0;background:linear-gradient(180deg,#001a12 0%,#003d2a 15%,#006b4a 30%,#008a62 40%,#009578 44%,#aafff0 50%,#009578 56%,#008a62 60%,#006b4a 70%,#003d2a 85%,#001a12 100%);">
+<button class="section-tab" onclick="toggleSection('sec-profile',this)">Profile</button>
+<div class="section-body" id="sec-profile">
+<div class="row">
+  <div class="column" style="padding:16px;min-height:200px;">
+    <h2>Profile</h2>
+    <p style="color:#555;font-size:12px;margin-top:12px;">User profile and system identity — coming soon.</p>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- 2 — WORKSTATION                                                 -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<hr style="width:100%;height:6px;border:none;display:block;margin:0;background:linear-gradient(180deg,#001a12 0%,#003d2a 15%,#006b4a 30%,#008a62 40%,#009578 44%,#aafff0 50%,#009578 56%,#008a62 60%,#006b4a 70%,#003d2a 85%,#001a12 100%);" id="workstation">
+<button class="section-tab" onclick="toggleSection('sec-workstation',this)">Workstation</button>
+<div class="section-body" id="sec-workstation">
+<div class="row">
+  <div class="column" style="padding:16px;min-height:200px;">
+    <h2>Workstation</h2>
+    <p style="color:#555;font-size:12px;margin-top:12px;">Primary workspace — coming soon.</p>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- 3 — AI ASSIST                                                   -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<hr style="width:100%;height:6px;border:none;display:block;margin:0;background:linear-gradient(180deg,#001a12 0%,#003d2a 15%,#006b4a 30%,#008a62 40%,#009578 44%,#aafff0 50%,#009578 56%,#008a62 60%,#006b4a 70%,#003d2a 85%,#001a12 100%);" id="ai">
+<button class="section-tab" onclick="toggleSection('sec-ai',this)">AI Assist</button>
+<div class="section-body" id="sec-ai">
+<div class="row">
+  <div class="column" style="height: auto; min-height: 500px; overflow: visible;">
+    <h2 style="padding: 10px 0 6px 0;">Assist</h2>
+
+    <div style="display:flex; gap:16px; justify-content:center; padding:6px 0; font-size:12px;">
+      <span id="ai-conn" style="color:#ff4d4d">● offline</span>
+      <span id="ai-status" style="color:#555">ready</span>
+      <span id="ai-queue" style="color:#555">queue: 0</span>
+      <span id="ai-resolved" style="color:#555">resolved: 0</span>
+    </div>
+
+    <div id="ai-question-bar" style="display:none; background:rgba(0,149,120,0.15); border:1px solid #009578; border-radius:6px; padding:8px 12px; margin:6px 16px; font-size:12px; color:#00c47a; text-align:left;"></div>
+
+    <div style="display:flex; gap:8px; padding:8px 16px; align-items:flex-start;">
+      <textarea id="assist-utterance"
+        style="flex:1; background:#111; border:1px solid #333; border-radius:5px; color:#f0f0f0; padding:8px; font-size:12px; resize:vertical; min-height:70px; font-family:inherit;"
+        placeholder="Tell your outpost what to do..."></textarea>
+      <div style="display:flex; flex-direction:column; gap:4px; min-width:90px;">
+        <select id="assist-urgency" style="background:#111; border:1px solid #333; border-radius:4px; color:#888; padding:5px; font-size:11px;">
+          <option value="low">low</option>
+          <option value="medium" selected>medium</option>
+          <option value="high">high</option>
+          <option value="critical">critical</option>
+        </select>
+        <select id="assist-domain" style="background:#111; border:1px solid #333; border-radius:4px; color:#888; padding:5px; font-size:11px;">
+          <option value="personal">personal</option>
+          <option value="business">business</option>
+          <option value="homelab" selected>homelab</option>
+        </select>
+        <button id="assist-send" onclick="assistSend()"
+          style="background:#009578; border:none; border-radius:4px; color:white; padding:6px; font-size:12px; cursor:pointer;">Send</button>
+        <button id="assist-abort" onclick="assistAbort()" style="display:none;
+          background:rgba(226,75,74,0.15); border:1px solid #E24B4A; border-radius:4px; color:#E24B4A; padding:6px; font-size:12px; cursor:pointer;">⊘</button>
+      </div>
+    </div>
+
+    <div style="display:flex; gap:8px; padding:0 16px 8px 16px;">
+      <input id="assist-clarify" type="text"
+        style="flex:1; background:#111; border:1px solid #333; border-radius:4px; color:#f0f0f0; padding:6px 8px; font-size:12px;"
+        placeholder="Inject context or answer AI question...">
+      <button onclick="assistClarify()"
+        style="background:rgba(83,74,183,0.2); border:1px solid #534AB7; border-radius:4px; color:#534AB7; padding:6px 12px; font-size:11px; cursor:pointer; white-space:nowrap;">Inject</button>
+    </div>
+
+    <div style="display:flex; gap:8px; padding:0 16px 8px 16px;">
+      <div style="flex:1;">
+        <div style="font-size:10px; color:#555; text-transform:uppercase; letter-spacing:1px; margin-bottom:4px;">Reasoning</div>
+        <div id="assist-reasoning"
+          style="background:#080808; border:1px solid #1a1a1a; border-radius:5px; padding:8px; height:150px; overflow-y:auto; font-family:monospace; font-size:10px; color:#555; line-height:1.5; text-align:left;">
+          Waiting for directive...
+        </div>
+      </div>
+      <div style="flex:1;">
+        <div style="font-size:10px; color:#555; text-transform:uppercase; letter-spacing:1px; margin-bottom:4px;">Response</div>
+        <div id="assist-response"
+          style="background:#080808; border:1px solid #1a1a1a; border-radius:5px; padding:8px; height:150px; overflow-y:auto; font-size:11px; color:#ccc; line-height:1.6; text-align:left;">
+          Response will appear here...
+        </div>
+      </div>
+    </div>
+
+    <div style="padding:0 16px 16px 16px;">
+      <div style="font-size:10px; color:#555; text-transform:uppercase; letter-spacing:1px; margin-bottom:6px;">Recent Resolutions</div>
+      <div id="assist-resolutions" style="text-align:left; font-size:11px; color:#555;">Loading...</div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- 4 — SERVICE INVENTORY                                           -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<hr style="width:100%;height:6px;border:none;display:block;margin:0;background:linear-gradient(180deg,#001a12 0%,#003d2a 15%,#006b4a 30%,#008a62 40%,#009578 44%,#aafff0 50%,#009578 56%,#008a62 60%,#006b4a 70%,#003d2a 85%,#001a12 100%);" id="service-inventory">
+<button class="section-tab" onclick="toggleSection('sec-service-inventory',this)">Service Inventory</button>
+<div class="section-body" id="sec-service-inventory">
+
+  <!-- Weather Service -->
+  <hr style="width:100%;height:3px;border:none;display:block;margin:0;background:#1a1a1a;" id="weather">
+  <button class="sub-section-tab" onclick="toggleSection('sec-weather',this)">Weather</button>
+  <div class="section-body" id="sec-weather">
+  <div class="row">
+    <div class="column" style="padding: 16px; min-height: 280px;">
+      <div id="weather-widget" style="display:flex; flex-wrap:wrap; gap:12px; justify-content:center;">
+        <div style="color:#555; font-size:12px;">Loading weather...</div>
+      </div>
+      <div id="weather-detail" style="margin-top:16px; display:flex; flex-wrap:wrap; gap:8px; justify-content:center;"></div>
+      <div id="weather-footer" style="margin-top:12px; font-size:10px; color:#444; text-align:center;"></div>
+    </div>
+  </div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- 5 — OPEN CONTAINER                                              -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<hr style="width:100%;height:6px;border:none;display:block;margin:0;background:linear-gradient(180deg,#001a12 0%,#003d2a 15%,#006b4a 30%,#008a62 40%,#009578 44%,#aafff0 50%,#009578 56%,#008a62 60%,#006b4a 70%,#003d2a 85%,#001a12 100%);" id="open-container">
+<button class="section-tab" onclick="toggleSection('sec-open-container',this)">Open Container</button>
+<div class="section-body" id="sec-open-container">
+<div class="open-container-field">
+  <div class="open-container-label">Open Container</div>
+
+  <!-- A1 — Projects / Dash -->
+  <hr style="width:100%;height:3px;border:none;display:block;margin:0;background:#1a1a1a;" id="dash">
+  <button class="sub-section-tab open" onclick="toggleSection('sec-dash',this)">Dash</button>
+  <div class="section-body open" id="sec-dash">
+  <div class="row">
+    <div class="column">
+      <iframe src="/project" title="Dashboard" class="column3"></iframe>
+    </div>
+  </div>
+  </div>
+
+  <!-- B2 — Documents -->
+  <hr style="width:100%;height:3px;border:none;display:block;margin:0;background:#1a1a1a;" id="documents">
+  <button class="sub-section-tab" onclick="toggleSection('sec-documents',this)">Documents</button>
+  <div class="section-body" id="sec-documents">
+  <div class="row">
+    <div class="column" style="padding:16px;min-height:200px;">
+      <h2>Documents</h2>
+      <p style="color:#555;font-size:12px;margin-top:12px;">Cross-referencing, creation, editing, file and data management — coming soon.</p>
+    </div>
+  </div>
+  </div>
+
+  <!-- C3 — Labs -->
+  <hr style="width:100%;height:3px;border:none;display:block;margin:0;background:#1a1a1a;" id="labs">
+  <button class="sub-section-tab" onclick="toggleSection('sec-labs',this)">Labs</button>
+  <div class="section-body" id="sec-labs">
+  <div class="row">
+    <div class="column">
+       <iframe name="iframe_d" src="/lab_outputs" title="Lab Outputs" class="room"></iframe>
+    </div>
+  </div>
+  </div>
+
+  <!-- D4 — Maps -->
+  <hr style="width:100%;height:3px;border:none;display:block;margin:0;background:#1a1a1a;" id="maps">
+  <button class="sub-section-tab" onclick="toggleSection('sec-maps',this)">Maps</button>
+  <div class="section-body" id="sec-maps">
+  <div class="row">
+    <div class="column" style="border-radius: 10px;">
+      <div class="headerMaps" style="border-radius: 10px;">
+        <p>
+          <a target="iframe_b" href="/maps">Maps</a> |
+          <a target="iframe_b" href="/map_overlays">Overlays</a> |
+          <a target="iframe_b" href="/map_key">Key</a> |
+          <a target="iframe_b" href="/map_actions">Actions</a>
+        </p>
+      </div>
+      <iframe name="iframe_b" src="/maps" title="maps" class="room"></iframe>
+    </div>
+  </div>
+  </div>
+
+  <!-- E5 — Media -->
+  <hr style="width:100%;height:3px;border:none;display:block;margin:0;background:#1a1a1a;" id="media">
+  <button class="sub-section-tab" onclick="toggleSection('sec-media',this)">Media</button>
+  <div class="section-body" id="sec-media">
+  <div class="row">
+    <div class="column">
+       <iframe name="iframe_c" src="/media" title="media" class="room"></iframe>
+    </div>
+  </div>
+  </div>
+
+</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- 6 — NETWORK                                                     -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<hr style="width:100%;height:6px;border:none;display:block;margin:0;background:linear-gradient(180deg,#001a12 0%,#003d2a 15%,#006b4a 30%,#008a62 40%,#009578 44%,#aafff0 50%,#009578 56%,#008a62 60%,#006b4a 70%,#003d2a 85%,#001a12 100%);" id="network">
+<button class="section-tab" onclick="toggleSection('sec-network',this)">Network</button>
+<div class="section-body" id="sec-network">
+<div class="row">
+  <div class="column" style="padding:16px;min-height:200px;">
+    <h2>Network</h2>
+    <p style="color:#555;font-size:12px;margin-top:12px;">Network topology, node status, and connectivity — coming soon.</p>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- 7 — ABOUT                                                       -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<hr style="width:100%;height:6px;border:none;display:block;margin:0;background:linear-gradient(180deg,#001a12 0%,#003d2a 15%,#006b4a 30%,#008a62 40%,#009578 44%,#aafff0 50%,#009578 56%,#008a62 60%,#006b4a 70%,#003d2a 85%,#001a12 100%);" id="about">
+<div style="font-size:11px;color:#555;text-transform:uppercase;letter-spacing:2px;padding:7px 16px;background:#0d0d0d;">About</div>
+<div id="sec-about">
+<div class="rowf">
+  <div class="column" style="overflow-y: scroll; height: auto; min-height: 300px;">
+    <h2>About Workstation</h2>
+    <div style="text-align:left; padding:16px; font-size:12px; line-height:1.8; color:white;">
+      <p><strong>Outpost</strong> is a sovereign personal operating system running on hardware you own.</p>
+      <br>
+      <p>No subscriptions. No cloud dependencies. No platform that can revoke access.</p>
+      <br>
+      <p><strong>Architecture:</strong></p>
+      <p>Mac Mini — primary brain, API, memory, services</p>
+      <p>ASUS ROG — temporal think space, matrix compiler</p>
+      <p>Arduino — reflective filter, physical environment sensing</p>
+      <p>Samsung — public gateway, network sentinel</p>
+      <br>
+      <p id="about-status" style="color:#555;">Loading system status...</p>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- BOTTOM NAV                                                      -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div class="footer">
+  <p>
+    <a href="#profile">Profile</a> |
+    <a href="#workstation">Workstation</a> |
+    <a href="#ai">AI Assist</a> |
+    <a href="#service-inventory">Inventory</a> |
+    <a href="#open-container">Container</a> |
+    <a href="#dash">Dash</a> |
+    <a href="#documents">Documents</a> |
+    <a href="#labs">Labs</a> |
+    <a href="#maps">Maps</a> |
+    <a href="#media">Media</a> |
+    <a href="#network">Network</a> |
+    <a href="#about">About</a>
+  </p>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- WEATHER SCRIPT                                                  -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<script>
+(function(){
+  const LAT = 40.71, LON = -74.01;
+  const WMO = {0:'Clear',1:'Mostly Clear',2:'Partly Cloudy',3:'Overcast',
+    45:'Fog',48:'Rime Fog',51:'Light Drizzle',53:'Drizzle',55:'Heavy Drizzle',
+    61:'Light Rain',63:'Rain',65:'Heavy Rain',71:'Light Snow',73:'Snow',
+    75:'Heavy Snow',77:'Snow Grains',80:'Light Showers',81:'Showers',
+    82:'Heavy Showers',85:'Snow Showers',86:'Heavy Snow Showers',
+    95:'Thunderstorm',96:'Thunderstorm+Hail',99:'Thunderstorm+Heavy Hail'};
+
+  async function loadWeather(){
+    try {
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}` +
+        `&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,relative_humidity_2m,precipitation` +
+        `&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_sum&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto&forecast_days=5`;
+      const res = await fetch(url);
+      const d = await res.json();
+      const c = d.current;
+      const desc = WMO[c.weather_code] || 'Unknown';
+
+      document.getElementById('weather-widget').innerHTML = `
+        <div style="background:#0d0d0d;border:1px solid #222;border-radius:8px;padding:20px 28px;text-align:center;min-width:160px;">
+          <div style="font-size:42px;font-weight:300;color:#f0f0f0;">${Math.round(c.temperature_2m)}°F</div>
+          <div style="font-size:13px;color:#009578;margin:4px 0;">${desc}</div>
+          <div style="font-size:11px;color:#555;">Feels like ${Math.round(c.apparent_temperature)}°F</div>
+        </div>
+        <div style="background:#0d0d0d;border:1px solid #222;border-radius:8px;padding:16px 20px;min-width:140px;">
+          <div style="font-size:10px;color:#555;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">Conditions</div>
+          <div style="font-size:12px;color:#ccc;line-height:2;">
+            💧 Humidity: ${c.relative_humidity_2m}%<br>
+            🌬 Wind: ${Math.round(c.wind_speed_10m)} mph<br>
+            🌧 Precip: ${c.precipitation}"
+          </div>
+        </div>`;
+
+      const days = d.daily;
+      let forecastHtml = '';
+      const dayNames = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+      for(let i=0;i<5;i++){
+        const dt = new Date(days.time[i]+'T12:00:00');
+        const dayName = i===0?'Today':dayNames[dt.getDay()];
+        forecastHtml += `
+          <div style="background:#0d0d0d;border:1px solid #1a1a1a;border-radius:6px;padding:10px 14px;text-align:center;min-width:90px;">
+            <div style="font-size:11px;color:#777;margin-bottom:4px;">${dayName}</div>
+            <div style="font-size:11px;color:#009578;">${WMO[days.weather_code[i]]||''}</div>
+            <div style="font-size:12px;color:#f0f0f0;margin-top:4px;">${Math.round(days.temperature_2m_max[i])}° <span style="color:#555">${Math.round(days.temperature_2m_min[i])}°</span></div>
+            <div style="font-size:10px;color:#444;margin-top:2px;">${days.precipitation_sum[i]}"</div>
+          </div>`;
+      }
+      document.getElementById('weather-detail').innerHTML = forecastHtml;
+      document.getElementById('weather-footer').textContent =
+        'Updated ' + new Date().toLocaleTimeString() + ' · Open-Meteo · ' + LAT + '°N ' + Math.abs(LON) + '°W';
+    } catch(e) {
+      document.getElementById('weather-widget').innerHTML =
+        '<div style="color:#ff4d4d;font-size:12px;">Weather unavailable — ' + e.message + '</div>';
+    }
+  }
+  loadWeather();
+  setInterval(loadWeather, 600000);
+})();
+</script>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- AI ASSIST SCRIPT                                                -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<script>
+  const API = '{{ api_base }}';
+
+  let API_TOKEN = '{{ api_token }}' || sessionStorage.getItem('outpost_token') || '';
+  if (!API_TOKEN) {
+    fetch('/session/token').then(r => r.json()).then(data => {
+      if (data.token) { API_TOKEN = data.token; sessionStorage.setItem('outpost_token', data.token); }
+    }).catch(() => {});
+  }
+
+  function authHeaders() {
+    const h = { 'Content-Type': 'application/json' };
+    if (API_TOKEN) h['Authorization'] = 'Bearer ' + API_TOKEN;
+    return h;
+  }
+
+  let ws = null;
+  let activeId = null;
+  let reasoning = [];
+  let responseText = '';
+
+  function addReasoning(text) {
+    const ts = new Date().toLocaleTimeString();
+    reasoning.push('[' + ts + '] ' + text);
+    const el = document.getElementById('assist-reasoning');
+    el.textContent = reasoning.slice(-20).join('\n');
+    el.scrollTop = el.scrollHeight;
+  }
+
+  function connectWS() {
+    const wsBase = '{{ ws_base }}';
+    const wsUrl = wsBase.startsWith('ws') ? wsBase
+        : (window.location.protocol === 'https:' ? 'wss://' : 'ws://') + window.location.host + wsBase;
+    ws = new WebSocket(wsUrl);
+    ws.onopen = () => {
+      document.getElementById('ai-conn').textContent = '● live';
+      document.getElementById('ai-conn').style.color = '#00c47a';
+      addReasoning('◉ Connected to Outpost');
+    };
+    ws.onclose = () => {
+      document.getElementById('ai-conn').textContent = '● offline';
+      document.getElementById('ai-conn').style.color = '#ff4d4d';
+      setTimeout(connectWS, 5000);
+    };
+    ws.onmessage = (e) => {
+      try { handleWS(JSON.parse(e.data)); } catch {}
+    };
+  }
+
+  function handleWS(data) {
+    const ev = data.event || '';
+    const type = data.type || '';
+    if (type === 'system_snapshot') {
+      const q = (data.queues || {});
+      const m = (data.ledger || {});
+      document.getElementById('ai-queue').textContent = 'queue: ' + (q.task || 0);
+      document.getElementById('ai-resolved').textContent = 'resolved: ' + ((m.recent_resolutions || []).length);
+      return;
+    }
+    if (ev === 'clarification_needed') {
+      const bar = document.getElementById('ai-question-bar');
+      bar.textContent = '? ' + (data.question || '');
+      bar.style.display = 'block';
+      addReasoning('? AI: "' + (data.question || '') + '"');
+      return;
+    }
+    if (ev === 'clarification_received') { document.getElementById('ai-question-bar').style.display = 'none'; addReasoning('✓ Clarification received'); return; }
+    if (ev === 'task_executing') {
+      activeId = data.directive_id;
+      document.getElementById('assist-abort').style.display = 'inline-block';
+      document.getElementById('ai-status').textContent = 'thinking...';
+      document.getElementById('ai-status').style.color = '#009578';
+      addReasoning('▶ Task — ' + (data.directive_id || '').slice(0, 8));
+      return;
+    }
+    if (ev === 'task_resolved') {
+      activeId = null;
+      document.getElementById('assist-abort').style.display = 'none';
+      document.getElementById('ai-status').textContent = 'ready';
+      document.getElementById('ai-status').style.color = '#555';
+      addReasoning('✓ Resolved — ' + (data.outcome || ''));
+      loadResolutions();
+      return;
+    }
+    if (ev === 'task_aborted') {
+      activeId = null;
+      document.getElementById('assist-abort').style.display = 'none';
+      document.getElementById('ai-status').textContent = 'ready';
+      document.getElementById('ai-status').style.color = '#555';
+      addReasoning('⊘ Aborted');
+      return;
+    }
+    if (ev === 'reasoning_step') { addReasoning(data.message || ''); return; }
+    if (ev === 'response_token') { responseText += (data.token || ''); document.getElementById('assist-response').textContent = responseText; return; }
+    if (ev === 'response_complete') {
+      responseText = data.full_response || responseText;
+      document.getElementById('assist-response').textContent = responseText;
+      addReasoning('◎ Complete — ' + (data.sources || []).length + ' sources');
+      return;
+    }
+    if (ev === 'rehearsal_complete') { addReasoning('◈ Rehearsal complete — AI warm'); return; }
+    if (ev === 'filter_checked') { addReasoning('⬡ ' + (data.passed ? '✓' : '✗') + ' filter'); return; }
+    if (ev === 'virtue_audit_complete') { addReasoning('⚖ virtue ' + (data.decision === 'passed' ? '✓' : 'noted')); return; }
+    if (ev === 'searching') { addReasoning('⌕ ' + (data.query || '')); return; }
+  }
+
+  async function assistSend() {
+    const text = document.getElementById('assist-utterance').value.trim();
+    if (!text) return;
+    responseText = '';
+    document.getElementById('assist-response').textContent = '';
+    addReasoning('— "' + text.slice(0, 50) + '"');
+    try {
+      const res = await fetch(API + '/api/v1/directive', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({
+          user_utterance: text,
+          source: 'javelin_home',
+          urgency: document.getElementById('assist-urgency').value,
+          domain: document.getElementById('assist-domain').value,
+          virtue_tags: ['precision', 'accountability'],
+          deadline: null
+        })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        activeId = data.directive_id;
+        document.getElementById('assist-abort').style.display = 'inline-block';
+        document.getElementById('assist-utterance').value = '';
+      } else {
+        addReasoning('⚠ ' + (data.detail || 'error'));
+      }
+    } catch(e) { addReasoning('⚠ ' + e.message); }
+  }
+
+  async function assistClarify() {
+    const text = document.getElementById('assist-clarify').value.trim();
+    if (!text || !activeId) return;
+    try {
+      await fetch(API + '/api/v1/clarify', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({
+          directive_id: activeId,
+          clarification: text,
+          answering_question: document.getElementById('ai-question-bar').style.display !== 'none'
+        })
+      });
+      document.getElementById('assist-clarify').value = '';
+      document.getElementById('ai-question-bar').style.display = 'none';
+    } catch(e) { addReasoning('⚠ clarify: ' + e.message); }
+  }
+
+  async function assistAbort() {
+    if (!activeId) return;
+    try {
+      await fetch(API + '/api/v1/abort', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ directive_id: activeId })
+      });
+    } catch(e) {}
+  }
+
+  async function loadResolutions() {
+    try {
+      const res = await fetch(API + '/api/v1/system/resolutions');
+      const data = await res.json();
+      const colors = { success: '#00c47a', failed: '#ff4d4d', aborted: '#BA7517' };
+      const el = document.getElementById('assist-resolutions');
+      if (!data.resolutions || !data.resolutions.length) { el.textContent = 'No resolutions yet'; return; }
+      el.innerHTML = data.resolutions.slice(0, 6).map(r =>
+        '<div style="display:flex;gap:8px;padding:4px 0;border-bottom:1px solid #1a1a1a;">' +
+        '<span style="font-weight:700;min-width:60px;color:' + (colors[r.outcome] || '#777') + '">' + r.outcome + '</span>' +
+        '<span style="flex:1;color:#777;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;">' + (r.directive_raw || r.user_utterance || '').slice(0, 60) + '</span>' +
+        '<span style="color:#333;font-size:10px;">' + (r.resolved_at ? new Date(r.resolved_at).toLocaleTimeString() : '') + '</span>' +
+        '</div>'
+      ).join('');
+    } catch(e) {}
+  }
+
+  async function loadAboutStatus() {
+    try {
+      const res = await fetch(API + '/api/v1/system/status');
+      const data = await res.json();
+      const s = data.services || {};
+      const running = Object.values(s).filter(v => v === 'RUNNING').length;
+      const total = Object.keys(s).length;
+      document.getElementById('about-status').textContent =
+        running + '/' + total + ' services running · ' +
+        (data.memory?.total_resolutions || 0) + ' resolutions · ' +
+        'Compiler: ' + (data.compiler?.live ? 'live (' + (data.compiler.gpu || '') + ')' : 'offline') + ' · ' +
+        'Arduino: ' + (data.arduino?.connected ? 'live' : 'offline');
+      document.getElementById('about-status').style.color = '#009578';
+    } catch(e) {
+      document.getElementById('about-status').textContent = 'Could not reach Outpost API';
+      document.getElementById('about-status').style.color = '#ff4d4d';
+    }
+  }
+
+  connectWS();
+  loadResolutions();
+  loadAboutStatus();
+  setInterval(loadResolutions, 20000);
+  setInterval(loadAboutStatus, 30000);
+</script>
+
+<script>
+function toggleSection(id, btn) {
+  const body = document.getElementById(id);
+  const open = body.classList.toggle('open');
+  btn.classList.toggle('open', open);
+}
+</script>
+</body>
+</html>

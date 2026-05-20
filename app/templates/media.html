@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Media</title>
+<link rel="stylesheet" href="/static/javelin.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #111; color: #f0f0f0;
+    font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif;
+    font-size: 13px; height: 100vh; display: flex; flex-direction: column;
+  }
+  .media-header {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 12px; background: #0d0d0d;
+    border-bottom: 1px solid #222; flex-shrink: 0;
+  }
+  .media-header h3 { font-size: 13px; font-weight: 600; color: #f0f0f0; flex: 1; }
+  .source-tabs {
+    display: flex; gap: 4px; overflow-x: auto; padding: 6px 12px;
+    background: #111; border-bottom: 1px solid #1a1a1a; flex-shrink: 0;
+  }
+  .source-tab {
+    background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 4px;
+    color: #888; padding: 4px 12px; font-size: 11px; cursor: pointer;
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .source-tab:hover { border-color: #009578; color: #009578; }
+  .source-tab.active { background: #009578; border-color: #009578; color: white; }
+  .source-tab.inactive { opacity: 0.4; }
+  .player-area {
+    flex: 1; position: relative; background: #000; overflow: hidden;
+  }
+  .player-area iframe {
+    width: 100%; height: 100%; border: none;
+  }
+  .player-area video {
+    width: 100%; height: 100%; object-fit: contain;
+  }
+  .player-area audio {
+    position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+    width: 80%;
+  }
+  .player-placeholder {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; height: 100%; color: #333; gap: 12px;
+  }
+  .player-placeholder .icon { font-size: 48px; }
+  .player-placeholder p { font-size: 13px; }
+  .media-footer {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 12px; background: #0d0d0d;
+    border-top: 1px solid #222; flex-shrink: 0;
+  }
+  .status-dot { font-size: 10px; }
+  .add-btn {
+    background: rgba(83,74,183,0.2); border: 1px solid #534AB7;
+    border-radius: 4px; color: #534AB7; padding: 4px 10px;
+    font-size: 11px; cursor: pointer; margin-left: auto;
+  }
+  .add-btn:hover { background: #534AB7; color: white; }
+
+  /* Add source modal */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.85); z-index: 200;
+    align-items: center; justify-content: center;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: #1a1a1a; border: 1px solid #333; border-radius: 8px;
+    padding: 20px; width: 380px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .modal h3 { font-size: 14px; color: #f0f0f0; margin-bottom: 4px; }
+  .modal label { font-size: 11px; color: #777; margin-bottom: 2px; display: block; }
+  .modal input, .modal select, .modal textarea {
+    width: 100%; background: #111; border: 1px solid #333; border-radius: 4px;
+    color: #f0f0f0; padding: 7px 8px; font-size: 12px; font-family: inherit;
+  }
+  .modal textarea { min-height: 50px; resize: vertical; }
+  .modal-btns { display: flex; gap: 8px; margin-top: 4px; }
+  .btn-primary {
+    flex: 1; background: #009578; border: none; border-radius: 4px;
+    color: white; padding: 7px; font-size: 12px; cursor: pointer;
+  }
+  .btn-cancel {
+    background: #2a2a2a; border: 1px solid #333; border-radius: 4px;
+    color: #888; padding: 7px 14px; font-size: 12px; cursor: pointer;
+  }
+  .type-hint {
+    font-size: 10px; color: #555; line-height: 1.6;
+    background: #111; border-radius: 4px; padding: 6px 8px;
+  }
+  .err { color: #ff4d4d; font-size: 11px; }
+</style>
+</head>
+<body>
+
+<div class="media-header">
+  <h3>Media</h3>
+  <span class="status-dot" id="svc-status" style="color:#555">● loading sources...</span>
+</div>
+
+<div class="source-tabs" id="source-tabs">
+  <div style="color:#444;font-size:11px;padding:4px">Loading sources...</div>
+</div>
+
+<div class="player-area" id="player-area">
+  <div class="player-placeholder">
+    <div class="icon">▶</div>
+    <p>Select a source above to begin</p>
+  </div>
+</div>
+
+<div class="media-footer">
+  <span id="active-source-name" style="font-size:11px;color:#555">No source selected</span>
+  <button class="add-btn" onclick="showAddModal()">+ Add Source</button>
+</div>
+
+<!-- Add source modal -->
+<div class="modal-overlay" id="add-modal">
+  <div class="modal">
+    <h3>Add Media Source</h3>
+
+    <div>
+      <label>Name</label>
+      <input type="text" id="src-name" placeholder="My Camera Feed">
+    </div>
+
+    <div>
+      <label>Type</label>
+      <select id="src-type" onchange="updateTypeHint()">
+        <option value="iframe">External URL / iframe</option>
+        <option value="youtube">YouTube</option>
+        <option value="twitch">Twitch</option>
+        <option value="hls">HLS Stream (m3u8)</option>
+        <option value="rtsp">RTSP Camera</option>
+        <option value="local_file">Local File</option>
+        <option value="ais">AIS Feed (vessel tracking)</option>
+        <option value="nmea">NMEA Instrument Feed</option>
+      </select>
+    </div>
+
+    <div>
+      <label>URL / Endpoint</label>
+      <input type="text" id="src-url" placeholder="https://...">
+    </div>
+
+    <div>
+      <label>Description (optional)</label>
+      <textarea id="src-desc" placeholder="What does this source show?"></textarea>
+    </div>
+
+    <div class="type-hint" id="type-hint">
+      External URL displayed in an iframe — works for any web-based source.
+    </div>
+
+    <div class="err" id="modal-err"></div>
+
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="hideAddModal()">Cancel</button>
+      <button class="btn-primary" onclick="registerSource()">Add Source</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const MEDIA_API = '/media-api';
+  let sources = [];
+  let activeSourceId = null;
+
+  const TYPE_HINTS = {
+    iframe:     'External URL displayed in an iframe — works for any web-based source.',
+    youtube:    'Paste a YouTube video URL or channel URL.',
+    twitch:     'Paste a Twitch channel URL — e.g. https://www.twitch.tv/channel',
+    hls:        'HLS stream URL ending in .m3u8 — for IP cameras and broadcast streams.',
+    rtsp:       'RTSP camera URL — e.g. rtsp://192.168.1.100:554/stream. Requires ffmpeg transcoding.',
+    local_file: 'Filename of a media file in ~/outpost/data/media/ on the Mac mini.',
+    ais:        'AIS vessel tracking feed URL — e.g. from MarineTraffic or SeaTraffic.',
+    nmea:       'NMEA instrument endpoint — GPS, depth, speed, engine data from boat network.'
+  };
+
+  function updateTypeHint() {
+    const type = document.getElementById('src-type').value;
+    document.getElementById('type-hint').textContent = TYPE_HINTS[type] || '';
+  }
+
+  async function loadSources() {
+    try {
+      const res = await fetch(`${MEDIA_API}/sources`);
+      const data = await res.json();
+      sources = data.sources || [];
+      renderTabs();
+      document.getElementById('svc-status').textContent = '● ' + sources.length + ' source' + (sources.length !== 1 ? 's' : '');
+      document.getElementById('svc-status').style.color = '#00c47a';
+      if (sources.length > 0 && !activeSourceId) {
+        selectSource(sources[0].id);
+      }
+    } catch(e) {
+      document.getElementById('svc-status').textContent = '● media service offline';
+      document.getElementById('svc-status').style.color = '#ff4d4d';
+      renderFallbackTabs();
+    }
+  }
+
+  function renderFallbackTabs() {
+    const tabs = document.getElementById('source-tabs');
+    const fallbacks = [
+      { id: 'fishweather', name: 'FishWeather', type: 'iframe', url: 'https://fishweather.com/map#39.119,-72.78,6,2', active: true },
+      { id: 'youtube', name: 'YouTube', type: 'youtube', url: 'https://www.youtube.com/watch?v=jNQXAC9IVRw', active: true }
+    ];
+    sources = fallbacks;
+    tabs.innerHTML = fallbacks.map(s =>
+      `<div class="source-tab" onclick="selectSource('${s.id}')">${s.name}</div>`
+    ).join('');
+    selectSource('fishweather');
+  }
+
+  function renderTabs() {
+    const tabs = document.getElementById('source-tabs');
+    if (!sources.length) {
+      tabs.innerHTML = '<div style="color:#444;font-size:11px;padding:4px">No sources registered — add one below</div>';
+      return;
+    }
+    tabs.innerHTML = sources.map(s =>
+      `<div class="source-tab ${s.active ? '' : 'inactive'} ${activeSourceId === s.id ? 'active' : ''}"
+        onclick="selectSource('${s.id}')">${s.name}</div>`
+    ).join('');
+  }
+
+  function selectSource(id) {
+    activeSourceId = id;
+    const source = sources.find(s => s.id === id);
+    if (!source) return;
+    renderTabs();
+    document.getElementById('active-source-name').textContent = source.name + ' — ' + source.type;
+    renderPlayer(source);
+  }
+
+  function toEmbedUrl(url) {
+    // Convert any YouTube URL to embed format
+    try {
+      const u = new URL(url);
+      if (u.hostname.includes('youtube.com') || u.hostname.includes('youtu.be')) {
+        let videoId = null;
+        if (u.hostname.includes('youtu.be')) {
+          videoId = u.pathname.slice(1);
+        } else if (u.searchParams.get('v')) {
+          videoId = u.searchParams.get('v');
+        } else if (u.pathname.startsWith('/embed/')) {
+          return url; // already embed
+        } else if (u.pathname.startsWith('/@') || u.pathname.startsWith('/channel') || u.pathname.startsWith('/c/') || u.pathname === '/') {
+          // Channel or homepage — use nocookie embed homepage
+          return 'https://www.youtube-nocookie.com/embed?listType=playlist&list=PLbpi6ZahtOH6Ar_3GPy3workXMo4bMTAw';
+        }
+        if (videoId) {
+          return `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=0&rel=0`;
+        }
+      }
+    } catch(e) {}
+    return url;
+  }
+
+  function renderPlayer(source) {
+    const area = document.getElementById('player-area');
+    switch(source.type) {
+      case 'youtube': {
+        const embedUrl = toEmbedUrl(source.url);
+        area.innerHTML = `<iframe src="${embedUrl}" allow="autoplay; fullscreen; encrypted-media" allowfullscreen style="width:100%;height:100%;border:none;"></iframe>`;
+        break;
+      }
+      case 'iframe':
+      case 'twitch':
+      case 'ais':
+        area.innerHTML = `<iframe src="${source.url}" allow="autoplay; fullscreen" allowfullscreen style="width:100%;height:100%;border:none;"></iframe>`;
+        break;
+      case 'hls':
+        area.innerHTML = `
+          <video id="hls-player" controls autoplay>
+            <source src="${source.url}" type="application/x-mpegURL">
+            Your browser does not support HLS playback.
+          </video>`;
+        break;
+      case 'local_file': {
+        const ext = source.url.rsplit ? source.url.rsplit('.', 1)[1] : source.url.split('.').pop().toLowerCase();
+        const videoExts = ['mp4','mkv','avi','mov','webm','m4v'];
+        const audioExts = ['mp3','wav','flac','aac','ogg','m4a'];
+        const fileUrl = `${MEDIA_API}/serve/${source.url}`;
+        if (videoExts.includes(ext)) {
+          area.innerHTML = `<video controls autoplay style="width:100%;height:100%;object-fit:contain"><source src="${fileUrl}"></video>`;
+        } else if (audioExts.includes(ext)) {
+          area.innerHTML = `
+            <div class="player-placeholder">
+              <div class="icon">♫</div>
+              <p>${source.name}</p>
+              <audio controls autoplay style="width:80%;margin-top:16px"><source src="${fileUrl}"></audio>
+            </div>`;
+        } else {
+          area.innerHTML = `<iframe src="${fileUrl}"></iframe>`;
+        }
+        break;
+      }
+      case 'rtsp':
+        area.innerHTML = `
+          <div class="player-placeholder">
+            <div class="icon">📷</div>
+            <p>${source.name}</p>
+            <p style="font-size:11px;color:#555;margin-top:8px">RTSP stream — ffmpeg transcoding required<br>${source.url}</p>
+          </div>`;
+        break;
+      case 'nmea':
+        area.innerHTML = `
+          <div class="player-placeholder">
+            <div class="icon">⚓</div>
+            <p>${source.name}</p>
+            <p style="font-size:11px;color:#555;margin-top:8px">NMEA instrument feed<br>${source.url}</p>
+          </div>`;
+        break;
+      default:
+        area.innerHTML = `<iframe src="${source.url}"></iframe>`;
+    }
+  }
+
+  function showAddModal() {
+    document.getElementById('add-modal').classList.add('show');
+    document.getElementById('modal-err').textContent = '';
+  }
+
+  function hideAddModal() {
+    document.getElementById('add-modal').classList.remove('show');
+    document.getElementById('src-name').value = '';
+    document.getElementById('src-url').value = '';
+    document.getElementById('src-desc').value = '';
+    document.getElementById('src-type').value = 'iframe';
+    updateTypeHint();
+  }
+
+  async function registerSource() {
+    const name = document.getElementById('src-name').value.trim();
+    const type = document.getElementById('src-type').value;
+    const url  = document.getElementById('src-url').value.trim();
+    const desc = document.getElementById('src-desc').value.trim();
+
+    if (!name) { document.getElementById('modal-err').textContent = 'Name required'; return; }
+    if (!url && type !== 'nmea') { document.getElementById('modal-err').textContent = 'URL required'; return; }
+
+    try {
+      const res = await fetch(`${MEDIA_API}/sources/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, type, url, description: desc, active: true })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        hideAddModal();
+        await loadSources();
+        if (data.source) selectSource(data.source.id);
+      } else {
+        document.getElementById('modal-err').textContent = data.error || 'Registration failed';
+      }
+    } catch(e) {
+      document.getElementById('modal-err').textContent = 'Could not reach media service: ' + e.message;
+    }
+  }
+
+  // Init
+  updateTypeHint();
+  loadSources();
+  setInterval(loadSources, 60000);
+</script>
+</body>
+</html>

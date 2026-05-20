@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Labs</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #111; color: #f0f0f0;
+    font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif;
+    font-size: 13px; padding: 16px;
+  }
+  h2 { font-size: 16px; color: #f0f0f0; margin-bottom: 16px; font-weight: 600; }
+  .section-label {
+    font-size: 10px; color: #777; text-transform: uppercase;
+    letter-spacing: 1px; margin-bottom: 8px; margin-top: 16px;
+  }
+  .resolution-row {
+    display: flex; gap: 8px; align-items: center;
+    padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.05);
+    font-size: 11px;
+  }
+  .outcome {
+    font-weight: 700; min-width: 60px; font-size: 11px;
+  }
+  .utt { flex: 1; color: #999; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .rts { color: #444; font-size: 10px; min-width: 70px; text-align: right; }
+  .data-box {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px; padding: 12px; margin-bottom: 8px;
+  }
+  .data-box h3 { font-size: 12px; color: #aaa; margin-bottom: 8px; }
+  select {
+    background: #2d2d2d; border: 1px solid #444; border-radius: 4px;
+    color: #f0f0f0; padding: 4px 8px; font-size: 12px; width: 100%;
+    margin-bottom: 8px;
+  }
+  button {
+    background: #009578; border: none; border-radius: 4px;
+    color: white; padding: 6px 14px; font-size: 12px; cursor: pointer;
+  }
+  button:hover { background: #007a62; }
+  .headline { font-size: 12px; color: #ccc; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.04); }
+  .empty { color: #444; font-size: 12px; padding: 8px 0; }
+  .ts { font-size: 10px; color: #444; margin-top: 12px; }
+  .error { color: #ff4d4d; font-size: 11px; margin-top: 8px; }
+</style>
+</head>
+<body>
+
+<h2>Labs</h2>
+
+<div class="section-label">Recent Resolutions</div>
+<div class="data-box">
+  <div id="resolutions-list"><div class="empty">Loading...</div></div>
+</div>
+
+<div class="section-label">Scraped Data</div>
+<div class="data-box">
+  <h3>Data Files</h3>
+  <select id="fileSelector">
+    <option value="">Select a file...</option>
+  </select>
+  <button id="loadDataButton">Load Data</button>
+  <div id="headlines" style="margin-top:10px;max-height:200px;overflow-y:auto;"></div>
+</div>
+
+<div class="ts" id="timestamp"></div>
+<div class="error" id="error"></div>
+
+<script>
+  const API = '{{ api_base }}';
+  const FLASK = '{{ api_base }}';
+
+  function outcomeColor(o) {
+    if (o === 'success') return '#00c47a';
+    if (o === 'failed')  return '#ff4d4d';
+    if (o === 'aborted') return '#BA7517';
+    return '#777';
+  }
+
+  async function loadResolutions() {
+    try {
+      const res = await fetch(`${API}/api/v1/system/resolutions`);
+      const data = await res.json();
+      const list = document.getElementById('resolutions-list');
+      if (!data.resolutions || data.resolutions.length === 0) {
+        list.innerHTML = '<div class="empty">No resolutions yet</div>';
+        return;
+      }
+      list.innerHTML = data.resolutions.slice(0, 10).map(r => `
+        <div class="resolution-row">
+          <span class="outcome" style="color:${outcomeColor(r.outcome)}">${r.outcome}</span>
+          <span class="utt">${(r.directive_raw || r.user_utterance || '').slice(0,60)}</span>
+          <span class="rts">${r.resolved_at ? new Date(r.resolved_at).toLocaleTimeString() : ''}</span>
+        </div>`).join('');
+      document.getElementById('timestamp').textContent =
+        'Updated: ' + new Date().toLocaleTimeString();
+    } catch(e) {
+      document.getElementById('error').textContent = 'Resolutions error: ' + e.message;
+    }
+  }
+
+  // Scraped data files
+  fetch(`${FLASK}/data/files`)
+    .then(r => r.json())
+    .then(data => {
+      const sel = document.getElementById('fileSelector');
+      (data.files || []).forEach(f => {
+        const opt = document.createElement('option');
+        opt.value = f; opt.textContent = f;
+        sel.appendChild(opt);
+      });
+    })
+    .catch(() => {});
+
+  document.getElementById('loadDataButton').addEventListener('click', function() {
+    const f = document.getElementById('fileSelector').value;
+    if (!f) { alert('Please select a file.'); return; }
+    fetch(`${FLASK}/data/${f}`)
+      .then(r => r.json())
+      .then(data => {
+        const el = document.getElementById('headlines');
+        el.innerHTML = '';
+        if (data.headlines) {
+          data.headlines.forEach(h => {
+            const d = document.createElement('div');
+            d.className = 'headline';
+            d.textContent = h;
+            el.appendChild(d);
+          });
+        } else {
+          el.textContent = 'No data available.';
+        }
+      })
+      .catch(e => {
+        document.getElementById('headlines').textContent = 'Error: ' + e.message;
+      });
+  });
+
+  loadResolutions();
+  setInterval(loadResolutions, 20000);
+</script>
+</body>
+</html>

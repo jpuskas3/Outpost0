@@ -1,0 +1,39 @@
+# Outpost unified dependencies
+# Covers: API services, GUI (PyQt5), Flask container app, SQLAlchemy, scraping
+
+# GUI
+PyQt5>=5.15.11
+PyQt5-Qt5>=5.15.16
+PyQt5_sip>=12.17.0
+
+# Web framework
+Flask>=3.1.0
+Flask-Cors>=4.0.0
+Flask-Login>=0.6.3
+flask-sqlalchemy>=3.1.1
+gunicorn>=23.0.0
+Werkzeug>=3.1.3
+Jinja2>=3.1.4
+MarkupSafe>=3.0.2
+itsdangerous>=2.2.0
+blinker>=1.9.0
+click>=8.1.7
+
+# Database
+SQLAlchemy>=2.0.38
+greenlet>=3.1.1
+
+# HTTP / scraping
+requests>=2.32.3
+beautifulsoup4>=4.12.3
+soupsieve>=2.6
+urllib3>=2.2.3
+certifi>=2024.8.30
+charset-normalizer>=3.4.0
+idna>=3.10
+
+# Image processing
+Pillow>=10.4.0
+
+# Utilities
+typing_extensions>=4.12.2

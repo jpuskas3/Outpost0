@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Office</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #111; color: #f0f0f0;
+    font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif;
+    font-size: 13px; padding: 0;
+    display: flex; flex-direction: column; height: 100vh;
+  }
+  .layout { display: flex; flex: 1; overflow: hidden; }
+  .primary { flex: 1; padding: 16px; overflow-y: auto; border-right: 1px solid #222; }
+  .sidebar { width: 220px; padding: 12px; background: #0d0d0d; overflow-y: auto; flex-shrink: 0; }
+  h2 { font-size: 15px; font-weight: 600; color: #f0f0f0; margin-bottom: 12px; }
+  .section-label {
+    font-size: 10px; color: #777; text-transform: uppercase;
+    letter-spacing: 1px; margin-bottom: 8px; margin-top: 14px;
+  }
+  .directive-box {
+    background: rgba(0,149,120,0.08);
+    border: 1px solid rgba(0,149,120,0.3);
+    border-radius: 8px; padding: 12px; margin-bottom: 10px;
+  }
+  textarea {
+    width: 100%; background: #1a1a1a; border: 1px solid #333;
+    border-radius: 5px; color: #f0f0f0; padding: 8px;
+    font-size: 12px; resize: vertical; min-height: 70px;
+    font-family: inherit;
+  }
+  .controls { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  select {
+    background: #2a2a2a; border: 1px solid #444; border-radius: 4px;
+    color: #f0f0f0; padding: 5px 8px; font-size: 11px; flex: 1;
+  }
+  .btn {
+    background: #009578; border: none; border-radius: 5px;
+    color: white; padding: 6px 14px; font-size: 12px;
+    cursor: pointer; white-space: nowrap;
+  }
+  .btn:hover { background: #007a62; }
+  .btn.secondary {
+    background: rgba(83,74,183,0.2); border: 1px solid #534AB7;
+    color: #534AB7;
+  }
+  .btn.secondary:hover { background: #534AB7; color: white; }
+  .btn.danger {
+    background: rgba(226,75,74,0.15); border: 1px solid #E24B4A;
+    color: #E24B4A;
+  }
+  .reasoning-feed {
+    background: #0a0a0a; border: 1px solid #222; border-radius: 6px;
+    padding: 8px; height: 130px; overflow-y: auto;
+    font-family: monospace; font-size: 11px; color: #666;
+  }
+  .response-feed {
+    background: #0a0a0a; border: 1px solid #222; border-radius: 6px;
+    padding: 8px; min-height: 80px; max-height: 160px; overflow-y: auto;
+    font-size: 12px; color: #ccc; line-height: 1.6;
+  }
+  .resolution-row {
+    display: flex; gap: 6px; padding: 5px 0;
+    border-bottom: 1px solid #1a1a1a; font-size: 11px; align-items: center;
+  }
+  .outcome { font-weight: 700; min-width: 55px; font-size: 11px; }
+  .utt { flex: 1; color: #888; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .rts { color: #444; font-size: 10px; }
+
+  /* Sidebar */
+  .sidebar h3 { font-size: 11px; color: #777; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+  .svc-row { display: flex; align-items: center; gap: 6px; padding: 4px 0; font-size: 11px; color: #ccc; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .green { background: #00c47a; }
+  .red   { background: #ff4d4d; }
+  .purple { background: #534AB7; }
+  .yellow { background: #BA7517; }
+  .stat-mini {
+    background: rgba(255,255,255,0.03); border: 1px solid #222;
+    border-radius: 6px; padding: 8px; text-align: center; margin-bottom: 6px;
+  }
+  .stat-mini .val { font-size: 18px; font-weight: 700; color: #f0f0f0; }
+  .stat-mini .lbl { font-size: 10px; color: #555; margin-top: 1px; }
+  .deploy-btn {
+    width: 100%; background: rgba(83,74,183,0.15);
+    border: 1px solid #534AB7; border-radius: 5px;
+    color: #534AB7; padding: 7px; font-size: 11px;
+    cursor: pointer; margin-top: 6px; text-align: center;
+  }
+  .deploy-btn:hover { background: #534AB7; color: white; }
+  .ts { font-size: 10px; color: #333; margin-top: 8px; }
+  .error { color: #ff4d4d; font-size: 11px; margin-top: 4px; }
+  .ai-question {
+    background: rgba(0,149,120,0.1); border: 1px solid #009578;
+    border-radius: 6px; padding: 8px; margin-bottom: 8px;
+    font-size: 11px; color: #00c47a; display: none;
+  }
+</style>
+</head>
+<body>
+
+<div class="layout">
+  <!-- Primary: AI Directive Interface -->
+  <div class="primary">
+    <h2>Office — Command Center</h2>
+
+    <div class="directive-box">
+      <div class="section-label">Directive</div>
+      <textarea id="utterance" placeholder="Tell your outpost what to do..."></textarea>
+      <div class="controls">
+        <select id="urgency">
+          <option value="low">low</option>
+          <option value="medium" selected>medium</option>
+          <option value="high">high</option>
+          <option value="critical">critical</option>
+        </select>
+        <select id="domain">
+          <option value="personal">personal</option>
+          <option value="business">business</option>
+          <option value="homelab" selected>homelab</option>
+        </select>
+        <button class="btn" id="send-btn" onclick="sendDirective()">Send</button>
+        <button class="btn danger" id="abort-btn" onclick="abortDirective()" style="display:none">⊘ Abort</button>
+      </div>
+    </div>
+
+    <div class="ai-question" id="ai-question"></div>
+
+    <div class="section-label">Clarify / Inject Context</div>
+    <textarea id="clarify-input" placeholder="Inject context or answer AI question..." style="min-height:50px;margin-bottom:6px;"></textarea>
+    <button class="btn secondary" onclick="sendClarify()">Inject</button>
+
+    <div class="section-label">Reasoning</div>
+    <div class="reasoning-feed" id="reasoning-feed">Waiting for directive...</div>
+
+    <div class="section-label">Response</div>
+    <div class="response-feed" id="response-feed">Response will appear here...</div>
+
+    <div class="section-label">Recent Resolutions</div>
+    <div id="resolutions-list"><div style="color:#444;font-size:11px">Loading...</div></div>
+
+    <div class="ts" id="timestamp"></div>
+    <div class="error" id="error"></div>
+  </div>
+
+  <!-- Sidebar: Labs connection panel -->
+  <div class="sidebar">
+    <h3>Labs — Live</h3>
+    <div id="svc-list"><div style="color:#444;font-size:11px">Loading...</div></div>
+
+    <div style="margin-top:12px">
+      <h3>Queue</h3>
+      <div class="stat-mini" id="stat-queued">
+        <div class="val">—</div><div class="lbl">queued</div>
+      </div>
+      <div class="stat-mini" id="stat-blocked">
+        <div class="val">—</div><div class="lbl">blocked</div>
+      </div>
+      <div class="stat-mini" id="stat-resolved">
+        <div class="val">—</div><div class="lbl">resolved</div>
+      </div>
+    </div>
+
+    <div style="margin-top:12px">
+      <h3>Deploy</h3>
+      <button class="deploy-btn" onclick="parent.changeIframe3('/lab_containers')">→ Containers</button>
+      <button class="deploy-btn" onclick="parent.changeIframe3('/lab_build')">→ Build</button>
+      <button class="deploy-btn" onclick="parent.changeIframe3('/lab_actions')">→ Actions</button>
+    </div>
+
+    <div class="ts" id="sidebar-ts"></div>
+  </div>
+</div>
+
+<script>
+  const API = '{{ api_base }}';
+  let ws = null;
+  let activeDirectiveId = null;
+  let reasoning = [];
+  let responseText = '';
+  let token = sessionStorage.getItem('outpost_token');
+
+  function addReasoning(text) {
+    const ts = new Date().toLocaleTimeString();
+    reasoning.push(`[${ts}] ${text}`);
+    const el = document.getElementById('reasoning-feed');
+    el.textContent = reasoning.slice(-20).join('\n');
+    el.scrollTop = el.scrollHeight;
+  }
+
+  function connectWS() {
+    ws = new WebSocket(`/ws`);
+    ws.onopen = () => addReasoning('◉ Connected to Outpost');
+    ws.onclose = () => {
+      addReasoning('◉ Disconnected — reconnecting...');
+      setTimeout(connectWS, 5000);
+    };
+    ws.onmessage = (e) => {
+      try { handleWSMessage(JSON.parse(e.data)); } catch {}
+    };
+  }
+
+  function handleWSMessage(data) {
+    const ev = data.event || '';
+    const type = data.type || '';
+
+    if (type === 'system_snapshot') {
+      updateSidebar(data);
+      return;
+    }
+    if (ev === 'clarification_needed') {
+      const q = document.getElementById('ai-question');
+      q.textContent = '? ' + (data.question || '');
+      q.style.display = 'block';
+      addReasoning(`? AI: "${data.question || ''}"`);
+      return;
+    }
+    if (ev === 'clarification_received') {
+      document.getElementById('ai-question').style.display = 'none';
+      addReasoning('✓ Clarification received');
+      return;
+    }
+    if (ev === 'task_executing') {
+      activeDirectiveId = data.directive_id;
+      document.getElementById('abort-btn').style.display = 'inline-block';
+      addReasoning(`▶ Task started — ${(data.directive_id||'').slice(0,8)}`);
+      return;
+    }
+    if (ev === 'task_resolved') {
+      activeDirectiveId = null;
+      document.getElementById('abort-btn').style.display = 'none';
+      addReasoning(`✓ Resolved — ${data.outcome||''}`);
+      loadResolutions();
+      return;
+    }
+    if (ev === 'task_aborted') {
+      activeDirectiveId = null;
+      document.getElementById('abort-btn').style.display = 'none';
+      addReasoning(`⊘ Aborted`);
+      return;
+    }
+    if (ev === 'reasoning_step') { addReasoning(data.message || ''); return; }
+    if (ev === 'response_token') {
+      responseText += data.token || '';
+      document.getElementById('response-feed').textContent = responseText;
+      return;
+    }
+    if (ev === 'response_complete') {
+      responseText = data.full_response || responseText;
+      document.getElementById('response-feed').textContent = responseText;
+      addReasoning(`◎ Response complete — ${(data.sources||[]).length} sources`);
+      return;
+    }
+    if (ev === 'rehearsal_complete') {
+      addReasoning(`◈ Rehearsal complete — ${data.spine_anchors||0} anchors — AI warm`);
+      return;
+    }
+    if (ev === 'filter_checked') {
+      addReasoning(`⬡ Filter — ${data.passed ? '✓ passed' : '✗ failed'}`);
+      return;
+    }
+    if (ev === 'virtue_audit_complete') {
+      addReasoning(`⚖ Virtue — ${data.decision === 'passed' ? '✓ passed' : 'noted'}`);
+      return;
+    }
+    if (ev === 'searching') { addReasoning(`⌕ ${data.query||''}`); return; }
+  }
+
+  function updateSidebar(data) {
+    const services = data.services || {};
+    const show = ['execution_engine','contemplation_engine','task_engine',
+                  'virtue_gate','serial_listener','rog_wake'];
+    const labels = {
+      execution_engine: 'exec', contemplation_engine: 'contemplate',
+      task_engine: 'tasks', virtue_gate: 'virtue',
+      serial_listener: 'arduino', rog_wake: 'compiler'
+    };
+    const colors = { execution_engine:'green', contemplation_engine:'purple',
+      task_engine:'green', virtue_gate:'yellow', serial_listener:'green', rog_wake:'purple' };
+    let html = '';
+    show.forEach(id => {
+      const running = services[id] === 'RUNNING';
+      html += `<div class="svc-row">
+        <span class="dot ${running ? colors[id] : 'red'}"></span>
+        ${labels[id]}
+      </div>`;
+    });
+    document.getElementById('svc-list').innerHTML = html;
+
+    const q = data.queues || {};
+    const m = data.ledger || {};
+    document.getElementById('stat-queued').innerHTML =
+      `<div class="val">${q.task||0}</div><div class="lbl">queued</div>`;
+    document.getElementById('stat-blocked').innerHTML =
+      `<div class="val" style="color:${(q.blocked||0)>0?'#BA7517':'#f0f0f0'}">${q.blocked||0}</div><div class="lbl">blocked</div>`;
+    document.getElementById('stat-resolved').innerHTML =
+      `<div class="val">${(m.recent_resolutions||[]).length}</div><div class="lbl">recent</div>`;
+    document.getElementById('sidebar-ts').textContent =
+      'Updated: ' + new Date().toLocaleTimeString();
+  }
+
+  async function sendDirective() {
+    const text = document.getElementById('utterance').value.trim();
+    if (!text) return;
+    responseText = '';
+    document.getElementById('response-feed').textContent = '';
+    addReasoning(`— Directive: "${text.slice(0,60)}"`);
+    try {
+      const headers = { 'Content-Type': 'application/json' };
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+      const res = await fetch(`${API}/api/v1/directive`, {
+        method: 'POST', headers,
+        body: JSON.stringify({
+          user_utterance: text,
+          source: 'javelin_office',
+          urgency: document.getElementById('urgency').value,
+          domain: document.getElementById('domain').value,
+          virtue_tags: ['precision','accountability'],
+          deadline: null
+        })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        activeDirectiveId = data.directive_id;
+        document.getElementById('abort-btn').style.display = 'inline-block';
+        document.getElementById('utterance').value = '';
+      } else {
+        addReasoning(`⚠ Error: ${data.detail || 'Send failed'}`);
+      }
+    } catch(e) {
+      addReasoning(`⚠ Send failed — ${e.message}`);
+    }
+  }
+
+  async function sendClarify() {
+    const text = document.getElementById('clarify-input').value.trim();
+    if (!text || !activeDirectiveId) return;
+    try {
+      const headers = { 'Content-Type': 'application/json' };
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+      await fetch(`${API}/api/v1/clarify`, {
+        method: 'POST', headers,
+        body: JSON.stringify({
+          directive_id: activeDirectiveId,
+          clarification: text,
+          answering_question: document.getElementById('ai-question').style.display !== 'none'
+        })
+      });
+      document.getElementById('clarify-input').value = '';
+      document.getElementById('ai-question').style.display = 'none';
+    } catch(e) {
+      addReasoning(`⚠ Clarify failed — ${e.message}`);
+    }
+  }
+
+  async function abortDirective() {
+    if (!activeDirectiveId) return;
+    try {
+      const headers = { 'Content-Type': 'application/json' };
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+      await fetch(`${API}/api/v1/abort`, {
+        method: 'POST', headers,
+        body: JSON.stringify({ directive_id: activeDirectiveId })
+      });
+    } catch(e) {
+      addReasoning(`⚠ Abort failed — ${e.message}`);
+    }
+  }
+
+  async function loadResolutions() {
+    try {
+      const res = await fetch(`${API}/api/v1/system/resolutions`);
+      const data = await res.json();
+      const colors = { success:'#00c47a', failed:'#ff4d4d', aborted:'#BA7517' };
+      const list = document.getElementById('resolutions-list');
+      if (!data.resolutions || !data.resolutions.length) {
+        list.innerHTML = '<div style="color:#444;font-size:11px">No resolutions yet</div>';
+        return;
+      }
+      list.innerHTML = data.resolutions.slice(0,8).map(r => `
+        <div class="resolution-row">
+          <span class="outcome" style="color:${colors[r.outcome]||'#777'}">${r.outcome}</span>
+          <span class="utt">${(r.directive_raw||r.user_utterance||'').slice(0,55)}</span>
+          <span class="rts">${r.resolved_at ? new Date(r.resolved_at).toLocaleTimeString() : ''}</span>
+        </div>`).join('');
+      document.getElementById('timestamp').textContent =
+        'Updated: ' + new Date().toLocaleTimeString();
+    } catch(e) {
+      document.getElementById('error').textContent = 'Could not load resolutions: ' + e.message;
+    }
+  }
+
+  async function loadStatus() {
+    try {
+      const res = await fetch(`${API}/api/v1/system/status`);
+      const data = await res.json();
+      const services = data.services || {};
+      const show = ['execution_engine','contemplation_engine','task_engine',
+                    'virtue_gate','serial_listener','rog_wake'];
+      const labels = {
+        execution_engine:'exec', contemplation_engine:'contemplate',
+        task_engine:'tasks', virtue_gate:'virtue',
+        serial_listener:'arduino', rog_wake:'compiler'
+      };
+      const colors = {
+        execution_engine:'green', contemplation_engine:'purple',
+        task_engine:'green', virtue_gate:'yellow',
+        serial_listener:'green', rog_wake:'purple'
+      };
+      let html = '';
+      show.forEach(id => {
+        const running = services[id] === 'RUNNING';
+        html += `<div class="svc-row">
+          <span class="dot ${running ? colors[id] : 'red'}"></span>
+          ${labels[id]}
+        </div>`;
+      });
+      document.getElementById('svc-list').innerHTML = html;
+      document.getElementById('stat-queued').innerHTML =
+        `<div class="val">${data.queue_depth||0}</div><div class="lbl">queued</div>`;
+      document.getElementById('stat-blocked').innerHTML =
+        `<div class="val" style="color:${(data.blocked||0)>0?'#BA7517':'#f0f0f0'}">${data.blocked||0}</div><div class="lbl">blocked</div>`;
+      document.getElementById('stat-resolved').innerHTML =
+        `<div class="val">${data.memory?.total_resolutions||0}</div><div class="lbl">resolved</div>`;
+      document.getElementById('sidebar-ts').textContent =
+        'Updated: ' + new Date().toLocaleTimeString();
+    } catch(e) {}
+  }
+
+  connectWS();
+  loadResolutions();
+  loadStatus();
+  setInterval(loadStatus, 15000);
+  setInterval(loadResolutions, 20000);
+</script>
+</body>
+</html>

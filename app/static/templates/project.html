@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>Outpost HQ</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="/static/javelin.css">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; background: #111; color: #f0f0f0; font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; }
+    .headerBlock { flex-shrink: 0; }
+    .header { display: flex; gap: 4px; padding: 6px 10px; background: #1a1a1a; border-bottom: 1px solid #2a2a2a; }
+    .header button { background: #2a2a2a; border: 1px solid #3a3a3a; border-radius: 5px; color: #ccc; padding: 5px 14px; font-size: 12px; cursor: pointer; }
+    .header button:hover { border-color: #009578; color: #fff; }
+    .header button.active { background: #009578; border-color: #009578; color: #fff; }
+    .workspace { display: flex; flex: 1; overflow: hidden; }
+    .leftside { width: 260px; flex-shrink: 0; background: #0d0d0d; border-right: 1px solid #222; display: flex; flex-direction: column; overflow: hidden; }
+    .sidebar-header { padding: 8px 12px; font-size: 10px; color: #777; text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid #1a1a1a; display: flex; align-items: center; justify-content: space-between; }
+    .conn-dot { font-size: 10px; }
+    .ai-section { padding: 8px 10px; border-bottom: 1px solid #1a1a1a; }
+    .ai-label { font-size: 10px; color: #555; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+    textarea.ai-input { width: 100%; background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 4px; color: #f0f0f0; padding: 6px 8px; font-size: 11px; resize: none; font-family: inherit; min-height: 55px; }
+    .ai-controls { display: flex; gap: 4px; margin-top: 5px; }
+    .ai-controls select { flex: 1; background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 4px; color: #888; padding: 4px 5px; font-size: 10px; }
+    .btn-send { background: #009578; border: none; border-radius: 4px; color: white; padding: 4px 10px; font-size: 11px; cursor: pointer; }
+    .btn-abort { background: rgba(226,75,74,0.15); border: 1px solid #E24B4A; border-radius: 4px; color: #E24B4A; padding: 4px 8px; font-size: 11px; cursor: pointer; display: none; }
+    .ai-question-bar { background: rgba(0,149,120,0.1); border: 1px solid #009578; border-radius: 4px; padding: 6px 8px; font-size: 11px; color: #00c47a; margin-top: 4px; display: none; }
+    .feed-box { flex: 1; overflow-y: auto; padding: 6px 10px; font-family: monospace; font-size: 10px; color: #555; line-height: 1.5; background: #080808; }
+    .feed-box.response { color: #bbb; font-family: inherit; font-size: 11px; line-height: 1.6; max-height: 120px; }
+    .feed-section { padding: 4px 10px; border-bottom: 1px solid #1a1a1a; }
+    .main { flex: 1; overflow: hidden; position: relative; display: flex; flex-direction: column; }
+    .face { display: none; flex: 1; flex-direction: column; overflow: hidden; }
+    .face.visible { display: flex; }
+    .face .body { flex: 1; overflow: hidden; }
+    .face .body iframe { width: 100%; height: 100%; border: none; }
+    .face .footer-bar { flex-shrink: 0; padding: 5px 10px; background: #0d0d0d; border-top: 1px solid #222; display: flex; gap: 4px; }
+    .face .footer-bar button { background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 4px; color: #aaa; padding: 4px 12px; font-size: 11px; cursor: pointer; }
+    .face .footer-bar button:hover { border-color: #009578; color: #009578; }
+    .rightside { width: 220px; flex-shrink: 0; background: #0d0d0d; border-left: 1px solid #222; display: flex; flex-direction: column; overflow: hidden; }
+    .ctx-panel { display: none; flex-direction: column; flex: 1; overflow-y: auto; }
+    .ctx-panel.visible { display: flex; }
+    .ctx-header { padding: 8px 12px; font-size: 10px; color: #777; text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid #1a1a1a; flex-shrink: 0; }
+    .ctx-body { padding: 10px; flex: 1; overflow-y: auto; }
+    .ctx-stat { background: rgba(255,255,255,0.03); border: 1px solid #1a1a1a; border-radius: 6px; padding: 8px; text-align: center; margin-bottom: 6px; }
+    .ctx-stat .val { font-size: 18px; font-weight: 700; }
+    .ctx-stat .lbl { font-size: 9px; color: #555; margin-top: 1px; }
+    .ctx-dot-row { display: flex; align-items: center; gap: 6px; padding: 4px 0; font-size: 11px; color: #ccc; border-bottom: 1px solid #1a1a1a; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    .green { background: #00c47a; } .red { background: #ff4d4d; }
+    .purple { background: #534AB7; } .yellow { background: #BA7517; }
+    .ctx-nav-btn { width: 100%; background: rgba(255,255,255,0.03); border: 1px solid #222; border-radius: 4px; color: #666; padding: 5px; font-size: 10px; cursor: pointer; margin-top: 4px; text-align: center; }
+    .ctx-nav-btn:hover { border-color: #009578; color: #009578; }
+    .ctx-res { padding: 4px 0; border-bottom: 1px solid #1a1a1a; font-size: 10px; }
+    .ctx-res .out { font-weight: 700; }
+    .ctx-res .utt { color: #555; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 10px; }
+  </style>
+</head>
+<body>
+
+<div class="headerBlock">
+  <div class="header">
+    <button id="button1" class="active">Profile</button>
+    <button id="button2">Library</button>
+    <button id="button3">Labs</button>
+    <button id="button4">Network</button>
+    <button id="button5">Media</button>
+    <button id="button6">Maps</button>
+  </div>
+</div>
+
+<div class="workspace">
+
+  <div class="leftside">
+    <div class="sidebar-header">
+      AI Assistant
+      <span class="conn-dot" id="conn-dot" style="color:#ff4d4d">● offline</span>
+    </div>
+    <div class="ai-section">
+      <div class="ai-label">Directive</div>
+      <textarea class="ai-input" id="utterance" placeholder="Tell your outpost what to do..."></textarea>
+      <div class="ai-question-bar" id="ai-question"></div>
+      <div class="ai-controls">
+        <select id="urgency">
+          <option value="low">low</option>
+          <option value="medium" selected>medium</option>
+          <option value="high">high</option>
+          <option value="critical">critical</option>
+        </select>
+        <select id="domain">
+          <option value="personal">personal</option>
+          <option value="business">business</option>
+          <option value="homelab" selected>homelab</option>
+        </select>
+        <button class="btn-send" id="send-btn" onclick="sendDirective()">Send</button>
+        <button class="btn-abort" id="abort-btn" onclick="abortDirective()">⊘</button>
+      </div>
+    </div>
+    <div class="feed-section">
+      <div class="ai-label">Clarify</div>
+      <textarea class="ai-input" id="clarify-input" placeholder="Inject context..." style="min-height:40px"></textarea>
+      <button class="btn-send" style="margin-top:4px;width:100%" onclick="sendClarify()">Inject</button>
+    </div>
+    <div class="feed-section">
+      <div class="ai-label">Reasoning</div>
+    </div>
+    <div class="feed-box" id="reasoning-feed">Waiting...</div>
+    <div class="feed-section" style="margin-top:4px">
+      <div class="ai-label">Response</div>
+    </div>
+    <div class="feed-box response" id="response-feed">Response will appear here...</div>
+  </div>
+
+  <div class="main">
+    <div class="face face1 visible">
+      <div class="body"><iframe id="iframe1" src="/dash_profile"></iframe></div>
+      <div class="footer-bar">
+        <button onclick="changeIframe(1,'/dash_profile')">Dash</button>
+        <button onclick="changeIframe(1,'/dash_office')">Office</button>
+        <button onclick="changeIframe(1,'/dash_settings')">Settings</button>
+      </div>
+    </div>
+    <div class="face face2">
+      <div class="body"><iframe id="iframe2" src="/library"></iframe></div>
+      <div class="footer-bar">
+        <button onclick="changeIframe(2,'/library')">Library</button>
+        <button onclick="changeIframe(2,'/lib_volumes')">Volumes</button>
+        <button onclick="changeIframe(2,'/lib_actions')">Actions</button>
+      </div>
+    </div>
+    <div class="face face3">
+      <div class="body"><iframe id="iframe3" src="/labs"></iframe></div>
+      <div class="footer-bar">
+        <button onclick="changeIframe(3,'/labs')">Scraper</button>
+        <button onclick="changeIframe(3,'/lab_containers')">Containers</button>
+        <button onclick="changeIframe(3,'/lab_build')">Build</button>
+        <button onclick="changeIframe(3,'/lab_actions')">Actions</button>
+      </div>
+    </div>
+    <div class="face face4">
+      <div class="body"><iframe id="iframe4" src="/networks"></iframe></div>
+      <div class="footer-bar">
+        <button onclick="changeIframe(4,'/networks')">Networks</button>
+        <button onclick="changeIframe(4,'/lab_outputs')">Sentinel</button>
+        <button onclick="changeIframe(4,'/lab_actions')">Monitor</button>
+      </div>
+    </div>
+    <div class="face face5">
+      <div class="body"><iframe id="iframe5" src="/media"></iframe></div>
+      <div class="footer-bar">
+        <button onclick="changeIframe(5,'/media')">Media</button>
+        <button onclick="changeIframe(5,'/media_sources')">Sources</button>
+        <button onclick="changeIframe(5,'/media_options')">Options</button>
+      </div>
+    </div>
+    <div class="face face6">
+      <div class="body"><iframe id="iframe6" src="/maps"></iframe></div>
+      <div class="footer-bar">
+        <button onclick="changeIframe(6,'/maps')">Maps</button>
+        <button onclick="changeIframe(6,'/map_overlays')">Overlays</button>
+        <button onclick="changeIframe(6,'/map_key')">Key</button>
+        <button onclick="changeIframe(6,'/map_actions')">Actions</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="rightside">
+    <div class="ctx-panel visible" id="ctx1">
+      <div class="ctx-header">Labs — Live</div>
+      <div class="ctx-body" id="ctx1-body">
+        <div id="ctx1-svcs"></div>
+        <div style="margin-top:8px"><div id="ctx1-stats"></div></div>
+        <button class="ctx-nav-btn" onclick="showFace(3)">→ Labs</button>
+        <button class="ctx-nav-btn" onclick="showFace(4)">→ Network</button>
+      </div>
+    </div>
+    <div class="ctx-panel" id="ctx2">
+      <div class="ctx-header">Labs — Volumes</div>
+      <div class="ctx-body">
+        <div style="font-size:10px;color:#555;line-height:1.8">instance/<br>4instance/<br>data/apps/<br>data/cache/<br>data/logs/</div>
+        <button class="ctx-nav-btn" onclick="showFace(3);changeIframe(3,'/lab_containers')">→ Containers</button>
+        <button class="ctx-nav-btn" onclick="showFace(3);changeIframe(3,'/lab_build')">→ Build</button>
+      </div>
+    </div>
+    <div class="ctx-panel" id="ctx3">
+      <div class="ctx-header">Network — Nodes</div>
+      <div class="ctx-body" id="ctx3-body">
+        <div id="ctx3-nodes"></div>
+        <button class="ctx-nav-btn" onclick="showFace(4)">→ Networks</button>
+        <button class="ctx-nav-btn" onclick="showFace(1);changeIframe(1,'/dash_office')">→ Office</button>
+      </div>
+    </div>
+    <div class="ctx-panel" id="ctx4">
+      <div class="ctx-header">Media — Feeds</div>
+      <div class="ctx-body">
+        <div style="font-size:10px;color:#555;line-height:1.8">FishWeather live<br>Arduino sensor<br>Event stream<br>Lab outputs</div>
+        <button class="ctx-nav-btn" onclick="showFace(5)">→ Media</button>
+        <button class="ctx-nav-btn" onclick="showFace(5);changeIframe(5,'/media_sources')">→ Sources</button>
+      </div>
+    </div>
+    <div class="ctx-panel" id="ctx5">
+      <div class="ctx-header">Maps — Location</div>
+      <div class="ctx-body">
+        <div style="font-size:10px;color:#555;line-height:1.8">Sources with location<br>feed into map overlays</div>
+        <div id="ctx5-arduino" style="margin-top:6px"></div>
+        <button class="ctx-nav-btn" onclick="showFace(6)">→ Maps</button>
+        <button class="ctx-nav-btn" onclick="showFace(6);changeIframe(6,'/map_overlays')">→ Overlays</button>
+      </div>
+    </div>
+    <div class="ctx-panel" id="ctx6">
+      <div class="ctx-header">Library — Index</div>
+      <div class="ctx-body">
+        <div style="font-size:10px;color:#555;line-height:1.8">Location data → cache<br>Map configs → apps<br>Track logs → logs</div>
+        <div id="ctx6-res"></div>
+        <button class="ctx-nav-btn" onclick="showFace(2)">→ Library</button>
+        <button class="ctx-nav-btn" onclick="showFace(2);changeIframe(2,'/lib_actions')">→ Actions</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const API = '{{ api_base }}';
+
+  // Token injected by Flask session via Jinja2
+  // Falls back to sessionStorage for remote access through Samsung
+  let API_TOKEN = '{{ api_token }}' || sessionStorage.getItem('outpost_token') || '';
+
+  // If no token in session, try fetching from /session/token endpoint
+  if (!API_TOKEN) {
+    fetch('/session/token')
+      .then(r => r.json())
+      .then(data => {
+        if (data.token) {
+          API_TOKEN = data.token;
+          sessionStorage.setItem('outpost_token', data.token);
+        }
+      })
+      .catch(() => {});
+  }
+
+  function authHeaders() {
+    const h = { 'Content-Type': 'application/json' };
+    if (API_TOKEN) h['Authorization'] = 'Bearer ' + API_TOKEN;
+    return h;
+  }
+
+  let ws = null;
+  let activeDirectiveId = null;
+  let reasoning = [];
+  let responseText = '';
+  let currentFace = 1;
+
+  function showFace(n) {
+    for (let i = 1; i <= 6; i++) {
+      document.querySelector('.face' + i).classList.toggle('visible', i === n);
+      document.querySelector('#ctx' + i).classList.toggle('visible', i === n);
+      document.getElementById('button' + i).classList.toggle('active', i === n);
+    }
+    currentFace = n;
+    loadContextPanel(n);
+  }
+
+  function changeIframe(face, src) {
+    document.getElementById('iframe' + face).src = src;
+  }
+
+  function addReasoning(text) {
+    const ts = new Date().toLocaleTimeString();
+    reasoning.push('[' + ts + '] ' + text);
+    const el = document.getElementById('reasoning-feed');
+    el.textContent = reasoning.slice(-25).join('\n');
+    el.scrollTop = el.scrollHeight;
+  }
+
+  function connectWS() {
+    ws = new WebSocket('{{ ws_base }}');
+    ws.onopen = () => {
+      document.getElementById('conn-dot').textContent = '● live';
+      document.getElementById('conn-dot').style.color = '#00c47a';
+      addReasoning('◉ Connected');
+    };
+    ws.onclose = () => {
+      document.getElementById('conn-dot').textContent = '● offline';
+      document.getElementById('conn-dot').style.color = '#ff4d4d';
+      setTimeout(connectWS, 5000);
+    };
+    ws.onmessage = (e) => {
+      try { handleWS(JSON.parse(e.data)); } catch {}
+    };
+  }
+
+  function handleWS(data) {
+    const ev = data.event || '';
+    const type = data.type || '';
+    if (type === 'system_snapshot') { updateContextPanels(data); return; }
+    if (ev === 'clarification_needed') {
+      const q = document.getElementById('ai-question');
+      q.textContent = '? ' + (data.question || '');
+      q.style.display = 'block';
+      addReasoning('? AI: "' + (data.question || '') + '"');
+      return;
+    }
+    if (ev === 'clarification_received') { document.getElementById('ai-question').style.display = 'none'; addReasoning('✓ Clarification received'); return; }
+    if (ev === 'task_executing') { activeDirectiveId = data.directive_id; document.getElementById('abort-btn').style.display = 'inline-block'; addReasoning('▶ Task — ' + (data.directive_id || '').slice(0, 8)); return; }
+    if (ev === 'task_resolved') { activeDirectiveId = null; document.getElementById('abort-btn').style.display = 'none'; addReasoning('✓ Resolved — ' + (data.outcome || '')); loadContextPanel(currentFace); return; }
+    if (ev === 'task_aborted') { activeDirectiveId = null; document.getElementById('abort-btn').style.display = 'none'; addReasoning('⊘ Aborted'); return; }
+    if (ev === 'reasoning_step') { addReasoning(data.message || ''); return; }
+    if (ev === 'response_token') { responseText += data.token || ''; document.getElementById('response-feed').textContent = responseText; return; }
+    if (ev === 'response_complete') { responseText = data.full_response || responseText; document.getElementById('response-feed').textContent = responseText; addReasoning('◎ Complete — ' + (data.sources || []).length + ' sources'); return; }
+    if (ev === 'rehearsal_complete') { addReasoning('◈ Rehearsal complete — AI warm'); return; }
+    if (ev === 'filter_checked') { addReasoning('⬡ ' + (data.passed ? '✓' : '✗') + ' filter'); return; }
+    if (ev === 'virtue_audit_complete') { addReasoning('⚖ virtue ' + (data.decision === 'passed' ? '✓' : 'noted')); return; }
+    if (ev === 'searching') { addReasoning('⌕ ' + (data.query || '')); return; }
+  }
+
+  async function sendDirective() {
+    const text = document.getElementById('utterance').value.trim();
+    if (!text) return;
+    responseText = '';
+    document.getElementById('response-feed').textContent = '';
+    addReasoning('— "' + text.slice(0, 50) + '"');
+    try {
+      const res = await fetch(API + '/api/v1/directive', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({
+          user_utterance: text,
+          source: 'javelin_project',
+          urgency: document.getElementById('urgency').value,
+          domain: document.getElementById('domain').value,
+          virtue_tags: ['precision', 'accountability'],
+          deadline: null
+        })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        activeDirectiveId = data.directive_id;
+        document.getElementById('abort-btn').style.display = 'inline-block';
+        document.getElementById('utterance').value = '';
+      } else {
+        addReasoning('⚠ ' + (data.detail || 'error'));
+      }
+    } catch(e) { addReasoning('⚠ ' + e.message); }
+  }
+
+  async function sendClarify() {
+    const text = document.getElementById('clarify-input').value.trim();
+    if (!text || !activeDirectiveId) return;
+    try {
+      await fetch(API + '/api/v1/clarify', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({
+          directive_id: activeDirectiveId,
+          clarification: text,
+          answering_question: document.getElementById('ai-question').style.display !== 'none'
+        })
+      });
+      document.getElementById('clarify-input').value = '';
+      document.getElementById('ai-question').style.display = 'none';
+    } catch(e) { addReasoning('⚠ clarify: ' + e.message); }
+  }
+
+  async function abortDirective() {
+    if (!activeDirectiveId) return;
+    try {
+      await fetch(API + '/api/v1/abort', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ directive_id: activeDirectiveId })
+      });
+    } catch(e) {}
+  }
+
+  async function loadContextPanel(face) {
+    try {
+      const res = await fetch(API + '/api/v1/system/status');
+      const data = await res.json();
+      updateContextPanels(data);
+    } catch(e) {}
+  }
+
+  function updateContextPanels(data) {
+    const services = data.services || {};
+    const show = ['execution_engine','contemplation_engine','task_engine','virtue_gate','serial_listener','rog_wake'];
+    const labels = { execution_engine:'exec', contemplation_engine:'contemplate', task_engine:'tasks', virtue_gate:'virtue', serial_listener:'arduino', rog_wake:'compiler' };
+    const colors = { execution_engine:'green', contemplation_engine:'purple', task_engine:'green', virtue_gate:'yellow', serial_listener:'green', rog_wake:'purple' };
+    let svcHtml = '';
+    show.forEach(id => {
+      const alive = services[id] === 'RUNNING';
+      svcHtml += '<div class="ctx-dot-row"><span class="dot ' + (alive ? colors[id] : 'red') + '"></span>' + labels[id] + '</div>';
+    });
+    const ctx1 = document.getElementById('ctx1-svcs');
+    if (ctx1) ctx1.innerHTML = svcHtml;
+    const m = data.memory || {};
+    const ctx1s = document.getElementById('ctx1-stats');
+    if (ctx1s) ctx1s.innerHTML =
+      '<div class="ctx-stat"><div class="val">' + (m.total_resolutions || 0) + '</div><div class="lbl">resolved</div></div>' +
+      '<div class="ctx-stat"><div class="val" style="color:' + ((data.blocked || 0) > 0 ? '#BA7517' : '#f0f0f0') + '">' + (data.blocked || 0) + '</div><div class="lbl">blocked</div></div>';
+    const nodes = [
+      { label: 'API', alive: services.outpost_api === 'RUNNING', color: 'green' },
+      { label: 'ROG', alive: (data.compiler || {}).live, color: 'purple' },
+      { label: 'Arduino', alive: (data.arduino || {}).connected, color: 'green' },
+      { label: 'Samsung', alive: false, color: 'red' }
+    ];
+    const ctx3 = document.getElementById('ctx3-nodes');
+    if (ctx3) ctx3.innerHTML = nodes.map(n =>
+      '<div class="ctx-dot-row"><span class="dot ' + (n.alive ? n.color : 'red') + '"></span>' + n.label + '</div>'
+    ).join('');
+    const ctx5 = document.getElementById('ctx5-arduino');
+    if (ctx5) {
+      const ard = (data.arduino || {}).connected;
+      ctx5.innerHTML = '<div class="ctx-dot-row"><span class="dot ' + (ard ? 'green' : 'red') + '"></span>Arduino ' + (ard ? 'live' : 'offline') + '</div>';
+    }
+  }
+
+  async function loadResolutions() {
+    try {
+      const res = await fetch(API + '/api/v1/system/resolutions');
+      const data = await res.json();
+      const colors = { success:'#00c47a', failed:'#ff4d4d', aborted:'#BA7517' };
+      const ctx6 = document.getElementById('ctx6-res');
+      if (ctx6 && data.resolutions) {
+        ctx6.innerHTML = data.resolutions.slice(0, 4).map(r =>
+          '<div class="ctx-res"><span class="out" style="color:' + (colors[r.outcome] || '#777') + '">' + r.outcome + '</span><div class="utt">' + (r.directive_raw || r.user_utterance || '').slice(0, 35) + '</div></div>'
+        ).join('');
+      }
+    } catch(e) {}
+  }
+
+  for (let i = 1; i <= 6; i++) {
+    document.getElementById('button' + i).addEventListener('click', (function(n) {
+      return function() { showFace(n); };
+    })(i));
+  }
+
+  showFace(1);
+  connectWS();
+  loadContextPanel(1);
+  loadResolutions();
+  setInterval(() => { loadContextPanel(currentFace); loadResolutions(); }, 15000);
+</script>
+</body>
+</html>

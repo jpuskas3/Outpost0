@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Media Sources</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #111; color: #f0f0f0; font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; display: flex; height: 100vh; }
+  .layout { display: flex; flex: 1; overflow: hidden; }
+  .primary { flex: 1; padding: 16px; overflow-y: auto; border-right: 1px solid #222; }
+  .sidebar { width: 220px; padding: 12px; background: #0d0d0d; overflow-y: auto; flex-shrink: 0; }
+  h2 { font-size: 15px; font-weight: 600; margin-bottom: 12px; }
+  .section-label { font-size: 10px; color: #777; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; margin-top: 14px; }
+  .source-card { background: rgba(255,255,255,0.03); border: 1px solid #222; border-radius: 8px; padding: 12px; margin-bottom: 8px; }
+  .s-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .s-name { font-size: 13px; font-weight: 500; color: #f0f0f0; }
+  .s-type { font-size: 10px; padding: 2px 6px; border-radius: 3px; background: rgba(255,255,255,0.05); color: #777; }
+  .s-url { font-size: 10px; color: #555; font-family: monospace; margin-bottom: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .s-actions { display: flex; gap: 6px; }
+  .btn { border: none; border-radius: 4px; padding: 4px 10px; font-size: 11px; cursor: pointer; }
+  .btn.active-btn { background: rgba(0,149,120,0.2); border: 1px solid #009578; color: #009578; }
+  .btn.add { background: #009578; border: none; color: white; padding: 6px 14px; border-radius: 5px; font-size: 12px; cursor: pointer; }
+  .add-form { background: rgba(255,255,255,0.02); border: 1px solid #222; border-radius: 8px; padding: 12px; margin-top: 12px; }
+  input[type="text"], select { width: 100%; background: #1a1a1a; border: 1px solid #333; border-radius: 4px; color: #f0f0f0; padding: 6px 8px; font-size: 12px; margin-bottom: 6px; }
+  .sidebar h3 { font-size: 11px; color: #777; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+  .map-preview { background: #0a0a0a; border: 1px solid #222; border-radius: 6px; padding: 8px; font-size: 11px; color: #555; text-align: center; height: 80px; display: flex; align-items: center; justify-content: center; }
+  .nav-btn { width: 100%; background: rgba(255,255,255,0.03); border: 1px solid #333; border-radius: 5px; color: #aaa; padding: 6px; font-size: 11px; cursor: pointer; margin-top: 5px; text-align: center; }
+  .nav-btn:hover { border-color: #009578; color: #009578; }
+  .ts { font-size: 10px; color: #333; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <div class="primary">
+    <h2>Media Sources</h2>
+
+    <div class="section-label">Active Sources</div>
+
+    <div class="source-card">
+      <div class="s-header">
+        <span class="s-name">FishWeather</span>
+        <span class="s-type">weather/map</span>
+      </div>
+      <div class="s-url">https://fishweather.com/map#39.119,-72.78,6,2</div>
+      <div class="s-actions">
+        <button class="btn active-btn" onclick="parent.changeIframe5('/media')">Open</button>
+      </div>
+    </div>
+
+    <div class="source-card">
+      <div class="s-header">
+        <span class="s-name">YouTube</span>
+        <span class="s-type">video</span>
+      </div>
+      <div class="s-url">https://www.youtube.com</div>
+      <div class="s-actions">
+        <button class="btn active-btn" onclick="window.open('https://youtube.com','_blank')">Open</button>
+      </div>
+    </div>
+
+    <div class="source-card">
+      <div class="s-header">
+        <span class="s-name">Arduino Feed</span>
+        <span class="s-type">sensor</span>
+      </div>
+      <div class="s-url">redis://localhost:6379 → arduino:state</div>
+      <div class="s-actions">
+        <button class="btn active-btn" onclick="parent.changeIframe4('/networks')">View</button>
+      </div>
+    </div>
+
+    <div class="section-label">Add Source</div>
+    <div class="add-form">
+      <input type="text" id="src-name" placeholder="Source name">
+      <input type="text" id="src-url" placeholder="URL or endpoint">
+      <select id="src-type">
+        <option value="video">Video stream</option>
+        <option value="weather">Weather/Map</option>
+        <option value="sensor">Sensor feed</option>
+        <option value="camera">Camera</option>
+        <option value="api">API feed</option>
+      </select>
+      <button class="btn add" onclick="addSource()">Add Source</button>
+    </div>
+  </div>
+
+  <!-- Sidebar: Maps connection -->
+  <div class="sidebar">
+    <h3>Maps — Location</h3>
+    <div class="map-preview">Map view → navigate to Maps face</div>
+    <div style="margin-top:8px;font-size:11px;color:#555">
+      Sources with location data feed into map overlays
+    </div>
+    <div style="margin-top:12px">
+      <h3>Navigate</h3>
+      <button class="nav-btn" onclick="parent.changeIframe6('/maps')">→ Maps</button>
+      <button class="nav-btn" onclick="parent.changeIframe6('/map_overlays')">→ Overlays</button>
+    </div>
+    <div class="ts" id="sidebar-ts"></div>
+  </div>
+</div>
+
+<script>
+  function addSource() {
+    const name = document.getElementById('src-name').value.trim();
+    if (!name) return;
+    alert(`Source "${name}" noted — persistent source management coming in next build`);
+    document.getElementById('src-name').value = '';
+    document.getElementById('src-url').value = '';
+  }
+  document.getElementById('sidebar-ts').textContent = 'Updated: ' + new Date().toLocaleTimeString();
+</script>
+</body>
+</html>

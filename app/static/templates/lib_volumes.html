@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Volumes</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #111; color: #f0f0f0;
+    font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif;
+    font-size: 13px; padding: 0;
+    display: flex; flex-direction: column; height: 100vh;
+  }
+  .layout { display: flex; flex: 1; overflow: hidden; }
+  .primary { flex: 1; padding: 16px; overflow-y: auto; border-right: 1px solid #222; }
+  .sidebar { width: 220px; padding: 12px; background: #0d0d0d; overflow-y: auto; flex-shrink: 0; }
+  h2 { font-size: 15px; font-weight: 600; color: #f0f0f0; margin-bottom: 12px; }
+  .section-label {
+    font-size: 10px; color: #777; text-transform: uppercase;
+    letter-spacing: 1px; margin-bottom: 8px; margin-top: 14px;
+  }
+  .volume-card {
+    background: rgba(255,255,255,0.03); border: 1px solid #222;
+    border-radius: 8px; padding: 12px; margin-bottom: 8px;
+    cursor: pointer; transition: border-color 0.15s;
+  }
+  .volume-card:hover { border-color: #534AB7; }
+  .volume-card.active { border-color: #009578; }
+  .vol-header { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .vol-name { font-size: 13px; font-weight: 600; color: #f0f0f0; }
+  .vol-path { font-size: 10px; color: #555; font-family: monospace; }
+  .vol-meta { display: flex; gap: 12px; margin-top: 6px; font-size: 10px; color: #777; }
+  .vol-badge {
+    font-size: 9px; padding: 2px 6px; border-radius: 3px;
+    background: rgba(83,74,183,0.2); color: #534AB7; border: 1px solid #534AB7;
+  }
+  .vol-badge.active-badge { background: rgba(0,149,120,0.2); color: #009578; border-color: #009578; }
+  .btn {
+    background: #009578; border: none; border-radius: 5px;
+    color: white; padding: 6px 14px; font-size: 12px; cursor: pointer;
+  }
+  .btn:hover { background: #007a62; }
+  .btn.secondary {
+    background: rgba(83,74,183,0.2); border: 1px solid #534AB7; color: #534AB7;
+  }
+  /* Sidebar */
+  .sidebar h3 { font-size: 11px; color: #777; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+  .container-row {
+    padding: 6px 0; border-bottom: 1px solid #1a1a1a;
+    font-size: 11px; color: #ccc;
+  }
+  .container-name { color: #ccc; }
+  .container-status { font-size: 10px; color: #555; }
+  .nav-btn {
+    width: 100%; background: rgba(255,255,255,0.03); border: 1px solid #333;
+    border-radius: 5px; color: #aaa; padding: 6px; font-size: 11px;
+    cursor: pointer; margin-top: 5px; text-align: center;
+  }
+  .nav-btn:hover { border-color: #534AB7; color: #534AB7; }
+  .ts { font-size: 10px; color: #333; margin-top: 8px; }
+  .error { color: #ff4d4d; font-size: 11px; margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <div class="primary">
+    <h2>Volumes — Data Stores</h2>
+
+    <div class="section-label">System Volumes</div>
+    <div id="volumes-list">
+      <!-- Static system volumes — always present -->
+      <div class="volume-card">
+        <div class="vol-header">
+          <span class="vol-badge active-badge">mounted</span>
+          <span class="vol-name">instance</span>
+        </div>
+        <div class="vol-path">/app/instance → ~/outpost/instance</div>
+        <div class="vol-meta">
+          <span>User databases</span>
+          <span>SQLite</span>
+        </div>
+      </div>
+      <div class="volume-card">
+        <div class="vol-header">
+          <span class="vol-badge active-badge">mounted</span>
+          <span class="vol-name">4instance</span>
+        </div>
+        <div class="vol-path">/app/4instance → ~/outpost/4instance</div>
+        <div class="vol-meta">
+          <span>Master auth store</span>
+          <span>SQLite</span>
+        </div>
+      </div>
+      <div class="volume-card">
+        <div class="vol-header">
+          <span class="vol-badge active-badge">mounted</span>
+          <span class="vol-name">tmp</span>
+        </div>
+        <div class="vol-path">/app/tmp → ~/outpost/tmp</div>
+        <div class="vol-meta">
+          <span>Session state</span>
+          <span>current_user.txt</span>
+        </div>
+      </div>
+      <div class="volume-card">
+        <div class="vol-header">
+          <span class="vol-badge active-badge">mounted</span>
+          <span class="vol-name">static</span>
+        </div>
+        <div class="vol-path">/app/static → ~/outpost/app/static</div>
+        <div class="vol-meta">
+          <span>UI assets</span>
+          <span>Live reload</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-label">Data Volumes</div>
+    <div id="data-volumes-list">
+      <div class="volume-card">
+        <div class="vol-header">
+          <span class="vol-badge">data</span>
+          <span class="vol-name">logs</span>
+        </div>
+        <div class="vol-path">~/outpost/data/logs</div>
+        <div class="vol-meta"><span>Supervisord + app logs</span></div>
+      </div>
+      <div class="volume-card">
+        <div class="vol-header">
+          <span class="vol-badge">data</span>
+          <span class="vol-name">cache</span>
+        </div>
+        <div class="vol-path">~/outpost/data/cache</div>
+        <div class="vol-meta"><span>Scraped data cache</span></div>
+      </div>
+      <div class="volume-card">
+        <div class="vol-header">
+          <span class="vol-badge">data</span>
+          <span class="vol-name">apps</span>
+        </div>
+        <div class="vol-path">~/outpost/data/apps</div>
+        <div class="vol-meta"><span>Deployed bot containers</span></div>
+      </div>
+      <div class="volume-card">
+        <div class="vol-header">
+          <span class="vol-badge">data</span>
+          <span class="vol-name">user_accounts</span>
+        </div>
+        <div class="vol-path">~/outpost/data/user_accounts</div>
+        <div class="vol-meta"><span>User account data</span></div>
+      </div>
+    </div>
+
+    <div class="section-label">Memory Volumes</div>
+    <div id="memory-info">
+      <div class="volume-card" id="ledger-card">
+        <div class="vol-header">
+          <span class="vol-badge active-badge">live</span>
+          <span class="vol-name">Ledger</span>
+        </div>
+        <div class="vol-path">~/outpost/ledger/ledger.db</div>
+        <div class="vol-meta" id="ledger-meta">Loading...</div>
+      </div>
+      <div class="volume-card">
+        <div class="vol-header">
+          <span class="vol-badge active-badge">live</span>
+          <span class="vol-name">Redis</span>
+        </div>
+        <div class="vol-path">localhost:6379</div>
+        <div class="vol-meta"><span>Live event bus + state cache</span></div>
+      </div>
+    </div>
+
+    <div class="error" id="error"></div>
+  </div>
+
+  <!-- Sidebar: Labs connection -->
+  <div class="sidebar">
+    <h3>Labs — Containers</h3>
+    <div id="container-list"><div style="color:#444;font-size:11px">Loading...</div></div>
+
+    <div style="margin-top:12px">
+      <h3>Deploy to Lab</h3>
+      <button class="nav-btn" onclick="parent.changeIframe3('/lab_containers')">→ Containers</button>
+      <button class="nav-btn" onclick="parent.changeIframe3('/lab_build')">→ Build</button>
+    </div>
+    <div class="ts" id="sidebar-ts"></div>
+  </div>
+</div>
+
+<script>
+  const API = '{{ api_base }}';
+
+  async function loadStatus() {
+    try {
+      const res = await fetch(`${API}/api/v1/system/status`);
+      const data = await res.json();
+      const m = data.memory || {};
+      document.getElementById('ledger-meta').innerHTML =
+        `<span>${m.total_resolutions||0} resolutions</span>
+         <span>${m.spine_anchors||0} anchors</span>
+         <span>${m.raw||0} raw</span>`;
+    } catch(e) {
+      document.getElementById('error').textContent = 'Could not reach API: ' + e.message;
+    }
+  }
+
+  async function loadContainers() {
+    try {
+      // Show known containers in sidebar
+      const sidebar = document.getElementById('container-list');
+      sidebar.innerHTML = `
+        <div class="container-row">
+          <div class="container-name">flask-app</div>
+          <div class="container-status" style="color:#00c47a">running — port 80</div>
+        </div>
+        <div class="container-row">
+          <div class="container-name">+ deploy new</div>
+          <div class="container-status">via Lab Build</div>
+        </div>`;
+      document.getElementById('sidebar-ts').textContent =
+        'Updated: ' + new Date().toLocaleTimeString();
+    } catch(e) {}
+  }
+
+  loadStatus();
+  loadContainers();
+  setInterval(loadStatus, 20000);
+</script>
+</body>
+</html>

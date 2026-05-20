@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<title>Javelin</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/static/javelin.css">
+</head>
+<body>
+
+<div class="headerI">
+  <h4>Welcome to Javelin</h4>
+</div>
+
+<div class="filler">
+  <p>
+   <button><a target="_blank" href="https://www.youtube.com">Youtube</a></button>
+   <button><a target="_blank" href="https://github.com/login">Github</a></button>
+   <button><a target="_blank" href="https://chatgpt.com/">Chat GPT</a></button>
+   <button><a target="_blank" href="https://w3schools.com/">w3schools</a></button>
+   <button><a target="_blank" href="https://www.pythonguis.com/pyqt5/">PyQt GUI Tutorial</a></button>
+   <button><a target="_blank" href="/project">TRY IT</a></button>
+  </p>
+</div>
+
+<hr id="dash">
+
+<div class="row">
+  <div class="column">
+    <iframe src="/project" title="Dashboard" class="column3"></iframe>
+  </div>
+</div>
+
+<br><br>
+<hr id="labs">
+
+<div class="row">
+  <div class="column">
+     <iframe name="iframe_d" src="/lab_outputs" title="Lab Outputs" class="room"></iframe>
+  </div>
+</div>
+
+<br><br>
+<hr id="media">
+
+<div class="row">
+  <div class="column">
+     <iframe name="iframe_c" src="/media" title="media" class="room"></iframe>
+  </div>
+</div>
+
+<br><br>
+<hr id="maps">
+
+<div class="row">
+  <div class="column" style="border-radius: 10px;">
+    <div class="headerMaps" style="border-radius: 10px;">
+      <p>
+        <a target="iframe_b" href="/maps">Maps</a> |
+        <a target="iframe_b" href="/map_overlays">Overlays</a> |
+        <a target="iframe_b" href="/map_key">Key</a> |
+        <a target="iframe_b" href="/map_actions">Actions</a>
+      </p>
+    </div>
+    <iframe name="iframe_b" src="/maps" title="maps" class="room"></iframe>
+  </div>
+</div>
+
+<br><br>
+<hr id="fishweather">
+<div class="row">
+  <div class="column">
+     <iframe name="iframe_e" src="https://fishweather.com/map#39.119,-72.78,6,2" title="fishweather" class="room"></iframe>
+  </div>
+</div>
+
+<hr id="ai">
+
+<div class="row">
+  <div class="column" style="height: auto; min-height: 500px; overflow: visible;">
+    <h2 style="padding: 10px 0 6px 0;">Assist</h2>
+
+    <div style="display:flex; gap:16px; justify-content:center; padding:6px 0; font-size:12px;">
+      <span id="ai-conn" style="color:#ff4d4d">● offline</span>
+      <span id="ai-status" style="color:#555">ready</span>
+      <span id="ai-queue" style="color:#555">queue: 0</span>
+      <span id="ai-resolved" style="color:#555">resolved: 0</span>
+    </div>
+
+    <div id="ai-question-bar" style="display:none; background:rgba(0,149,120,0.15); border:1px solid #009578; border-radius:6px; padding:8px 12px; margin:6px 16px; font-size:12px; color:#00c47a; text-align:left;"></div>
+
+    <div style="display:flex; gap:8px; padding:8px 16px; align-items:flex-start;">
+      <textarea id="assist-utterance"
+        style="flex:1; background:#111; border:1px solid #333; border-radius:5px; color:#f0f0f0; padding:8px; font-size:12px; resize:vertical; min-height:70px; font-family:inherit;"
+        placeholder="Tell your outpost what to do..."></textarea>
+      <div style="display:flex; flex-direction:column; gap:4px; min-width:90px;">
+        <select id="assist-urgency" style="background:#111; border:1px solid #333; border-radius:4px; color:#888; padding:5px; font-size:11px;">
+          <option value="low">low</option>
+          <option value="medium" selected>medium</option>
+          <option value="high">high</option>
+          <option value="critical">critical</option>
+        </select>
+        <select id="assist-domain" style="background:#111; border:1px solid #333; border-radius:4px; color:#888; padding:5px; font-size:11px;">
+          <option value="personal">personal</option>
+          <option value="business">business</option>
+          <option value="homelab" selected>homelab</option>
+        </select>
+        <button id="assist-send" onclick="assistSend()"
+          style="background:#009578; border:none; border-radius:4px; color:white; padding:6px; font-size:12px; cursor:pointer;">Send</button>
+        <button id="assist-abort" onclick="assistAbort()" style="display:none;
+          background:rgba(226,75,74,0.15); border:1px solid #E24B4A; border-radius:4px; color:#E24B4A; padding:6px; font-size:12px; cursor:pointer;">⊘</button>
+      </div>
+    </div>
+
+    <div style="display:flex; gap:8px; padding:0 16px 8px 16px;">
+      <input id="assist-clarify" type="text"
+        style="flex:1; background:#111; border:1px solid #333; border-radius:4px; color:#f0f0f0; padding:6px 8px; font-size:12px;"
+        placeholder="Inject context or answer AI question...">
+      <button onclick="assistClarify()"
+        style="background:rgba(83,74,183,0.2); border:1px solid #534AB7; border-radius:4px; color:#534AB7; padding:6px 12px; font-size:11px; cursor:pointer; white-space:nowrap;">Inject</button>
+    </div>
+
+    <div style="display:flex; gap:8px; padding:0 16px 8px 16px;">
+      <div style="flex:1;">
+        <div style="font-size:10px; color:#555; text-transform:uppercase; letter-spacing:1px; margin-bottom:4px;">Reasoning</div>
+        <div id="assist-reasoning"
+          style="background:#080808; border:1px solid #1a1a1a; border-radius:5px; padding:8px; height:150px; overflow-y:auto; font-family:monospace; font-size:10px; color:#555; line-height:1.5; text-align:left;">
+          Waiting for directive...
+        </div>
+      </div>
+      <div style="flex:1;">
+        <div style="font-size:10px; color:#555; text-transform:uppercase; letter-spacing:1px; margin-bottom:4px;">Response</div>
+        <div id="assist-response"
+          style="background:#080808; border:1px solid #1a1a1a; border-radius:5px; padding:8px; height:150px; overflow-y:auto; font-size:11px; color:#ccc; line-height:1.6; text-align:left;">
+          Response will appear here...
+        </div>
+      </div>
+    </div>
+
+    <div style="padding:0 16px 16px 16px;">
+      <div style="font-size:10px; color:#555; text-transform:uppercase; letter-spacing:1px; margin-bottom:6px;">Recent Resolutions</div>
+      <div id="assist-resolutions" style="text-align:left; font-size:11px; color:#555;">Loading...</div>
+    </div>
+  </div>
+</div>
+
+<br><br>
+<hr id="about">
+
+<div class="rowf">
+  <div class="column" style="overflow-y: scroll; height: auto; min-height: 300px;">
+    <h2>About Workstation</h2>
+    <div style="text-align:left; padding:16px; font-size:12px; line-height:1.8; color:white;">
+      <p><strong>Outpost</strong> is a sovereign personal operating system running on hardware you own.</p>
+      <br>
+      <p>No subscriptions. No cloud dependencies. No platform that can revoke access.</p>
+      <br>
+      <p><strong>Architecture:</strong></p>
+      <p>Mac Mini — primary brain, API, memory, services</p>
+      <p>ASUS ROG — temporal think space, matrix compiler</p>
+      <p>Arduino — reflective filter, physical environment sensing</p>
+      <p>Samsung — public gateway, network sentinel</p>
+      <br>
+      <p id="about-status" style="color:#555;">Loading system status...</p>
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  <p>
+    <a href="/home">Home</a> |
+    <a href="#dash">Dash</a> |
+    <a href="#labs">Labs</a> |
+    <a href="#media">Media</a> |
+    <a href="#maps">Maps</a> |
+    <a href="#fishweather">Fish</a> |
+    <a href="#ai">Assist</a> |
+    <a href="#about">About</a>
+  </p>
+</div>
+
+<script>
+  const API = '{{ api_base }}';
+
+  // Token injected by Flask session — falls back to sessionStorage for remote access
+  let API_TOKEN = '{{ api_token }}' || sessionStorage.getItem('outpost_token') || '';
+  if (!API_TOKEN) {
+    fetch('/session/token').then(r => r.json()).then(data => {
+      if (data.token) { API_TOKEN = data.token; sessionStorage.setItem('outpost_token', data.token); }
+    }).catch(() => {});
+  }
+
+  function authHeaders() {
+    const h = { 'Content-Type': 'application/json' };
+    if (API_TOKEN) h['Authorization'] = 'Bearer ' + API_TOKEN;
+    return h;
+  }
+
+  let ws = null;
+  let activeId = null;
+  let reasoning = [];
+  let responseText = '';
+
+  function addReasoning(text) {
+    const ts = new Date().toLocaleTimeString();
+    reasoning.push('[' + ts + '] ' + text);
+    const el = document.getElementById('assist-reasoning');
+    el.textContent = reasoning.slice(-20).join('\n');
+    el.scrollTop = el.scrollHeight;
+  }
+
+  function connectWS() {
+    ws = new WebSocket('{{ ws_base }}');
+    ws.onopen = () => {
+      document.getElementById('ai-conn').textContent = '● live';
+      document.getElementById('ai-conn').style.color = '#00c47a';
+      addReasoning('◉ Connected to Outpost');
+    };
+    ws.onclose = () => {
+      document.getElementById('ai-conn').textContent = '● offline';
+      document.getElementById('ai-conn').style.color = '#ff4d4d';
+      setTimeout(connectWS, 5000);
+    };
+    ws.onmessage = (e) => {
+      try { handleWS(JSON.parse(e.data)); } catch {}
+    };
+  }
+
+  function handleWS(data) {
+    const ev = data.event || '';
+    const type = data.type || '';
+    if (type === 'system_snapshot') {
+      const q = (data.queues || {});
+      const m = (data.ledger || {});
+      document.getElementById('ai-queue').textContent = 'queue: ' + (q.task || 0);
+      document.getElementById('ai-resolved').textContent = 'resolved: ' + ((m.recent_resolutions || []).length);
+      return;
+    }
+    if (ev === 'clarification_needed') {
+      const bar = document.getElementById('ai-question-bar');
+      bar.textContent = '? ' + (data.question || '');
+      bar.style.display = 'block';
+      addReasoning('? AI: "' + (data.question || '') + '"');
+      return;
+    }
+    if (ev === 'clarification_received') { document.getElementById('ai-question-bar').style.display = 'none'; addReasoning('✓ Clarification received'); return; }
+    if (ev === 'task_executing') {
+      activeId = data.directive_id;
+      document.getElementById('assist-abort').style.display = 'inline-block';
+      document.getElementById('ai-status').textContent = 'thinking...';
+      document.getElementById('ai-status').style.color = '#009578';
+      addReasoning('▶ Task — ' + (data.directive_id || '').slice(0, 8));
+      return;
+    }
+    if (ev === 'task_resolved') {
+      activeId = null;
+      document.getElementById('assist-abort').style.display = 'none';
+      document.getElementById('ai-status').textContent = 'ready';
+      document.getElementById('ai-status').style.color = '#555';
+      addReasoning('✓ Resolved — ' + (data.outcome || ''));
+      loadResolutions();
+      return;
+    }
+    if (ev === 'task_aborted') {
+      activeId = null;
+      document.getElementById('assist-abort').style.display = 'none';
+      document.getElementById('ai-status').textContent = 'ready';
+      document.getElementById('ai-status').style.color = '#555';
+      addReasoning('⊘ Aborted');
+      return;
+    }
+    if (ev === 'reasoning_step') { addReasoning(data.message || ''); return; }
+    if (ev === 'response_token') { responseText += (data.token || ''); document.getElementById('assist-response').textContent = responseText; return; }
+    if (ev === 'response_complete') {
+      responseText = data.full_response || responseText;
+      document.getElementById('assist-response').textContent = responseText;
+      addReasoning('◎ Complete — ' + (data.sources || []).length + ' sources');
+      return;
+    }
+    if (ev === 'rehearsal_complete') { addReasoning('◈ Rehearsal complete — AI warm'); return; }
+    if (ev === 'filter_checked') { addReasoning('⬡ ' + (data.passed ? '✓' : '✗') + ' filter'); return; }
+    if (ev === 'virtue_audit_complete') { addReasoning('⚖ virtue ' + (data.decision === 'passed' ? '✓' : 'noted')); return; }
+    if (ev === 'searching') { addReasoning('⌕ ' + (data.query || '')); return; }
+  }
+
+  async function assistSend() {
+    const text = document.getElementById('assist-utterance').value.trim();
+    if (!text) return;
+    responseText = '';
+    document.getElementById('assist-response').textContent = '';
+    addReasoning('— "' + text.slice(0, 50) + '"');
+    try {
+      const res = await fetch(API + '/api/v1/directive', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({
+          user_utterance: text,
+          source: 'javelin_home',
+          urgency: document.getElementById('assist-urgency').value,
+          domain: document.getElementById('assist-domain').value,
+          virtue_tags: ['precision', 'accountability'],
+          deadline: null
+        })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        activeId = data.directive_id;
+        document.getElementById('assist-abort').style.display = 'inline-block';
+        document.getElementById('assist-utterance').value = '';
+      } else {
+        addReasoning('⚠ ' + (data.detail || 'error'));
+      }
+    } catch(e) { addReasoning('⚠ ' + e.message); }
+  }
+
+  async function assistClarify() {
+    const text = document.getElementById('assist-clarify').value.trim();
+    if (!text || !activeId) return;
+    try {
+      await fetch(API + '/api/v1/clarify', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({
+          directive_id: activeId,
+          clarification: text,
+          answering_question: document.getElementById('ai-question-bar').style.display !== 'none'
+        })
+      });
+      document.getElementById('assist-clarify').value = '';
+      document.getElementById('ai-question-bar').style.display = 'none';
+    } catch(e) { addReasoning('⚠ clarify: ' + e.message); }
+  }
+
+  async function assistAbort() {
+    if (!activeId) return;
+    try {
+      await fetch(API + '/api/v1/abort', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ directive_id: activeId })
+      });
+    } catch(e) {}
+  }
+
+  async function loadResolutions() {
+    try {
+      const res = await fetch(API + '/api/v1/system/resolutions');
+      const data = await res.json();
+      const colors = { success: '#00c47a', failed: '#ff4d4d', aborted: '#BA7517' };
+      const el = document.getElementById('assist-resolutions');
+      if (!data.resolutions || !data.resolutions.length) { el.textContent = 'No resolutions yet'; return; }
+      el.innerHTML = data.resolutions.slice(0, 6).map(r =>
+        '<div style="display:flex;gap:8px;padding:4px 0;border-bottom:1px solid #1a1a1a;">' +
+        '<span style="font-weight:700;min-width:60px;color:' + (colors[r.outcome] || '#777') + '">' + r.outcome + '</span>' +
+        '<span style="flex:1;color:#777;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;">' + (r.directive_raw || r.user_utterance || '').slice(0, 60) + '</span>' +
+        '<span style="color:#333;font-size:10px;">' + (r.resolved_at ? new Date(r.resolved_at).toLocaleTimeString() : '') + '</span>' +
+        '</div>'
+      ).join('');
+    } catch(e) {}
+  }
+
+  async function loadAboutStatus() {
+    try {
+      const res = await fetch(API + '/api/v1/system/status');
+      const data = await res.json();
+      const s = data.services || {};
+      const running = Object.values(s).filter(v => v === 'RUNNING').length;
+      const total = Object.keys(s).length;
+      document.getElementById('about-status').textContent =
+        running + '/' + total + ' services running · ' +
+        (data.memory?.total_resolutions || 0) + ' resolutions · ' +
+        'Compiler: ' + (data.compiler?.live ? 'live (' + (data.compiler.gpu || '') + ')' : 'offline') + ' · ' +
+        'Arduino: ' + (data.arduino?.connected ? 'live' : 'offline');
+      document.getElementById('about-status').style.color = '#009578';
+    } catch(e) {
+      document.getElementById('about-status').textContent = 'Could not reach Outpost API';
+      document.getElementById('about-status').style.color = '#ff4d4d';
+    }
+  }
+
+  connectWS();
+  loadResolutions();
+  loadAboutStatus();
+  setInterval(loadResolutions, 20000);
+  setInterval(loadAboutStatus, 30000);
+</script>
+
+</body>
+</html>

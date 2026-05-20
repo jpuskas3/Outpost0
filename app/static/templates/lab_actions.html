@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab Actions</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #111; color: #f0f0f0; font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; display: flex; height: 100vh; }
+  .layout { display: flex; flex: 1; overflow: hidden; }
+  .primary { flex: 1; padding: 16px; overflow-y: auto; border-right: 1px solid #222; }
+  .sidebar { width: 220px; padding: 12px; background: #0d0d0d; overflow-y: auto; flex-shrink: 0; }
+  h2 { font-size: 15px; font-weight: 600; margin-bottom: 12px; }
+  .section-label { font-size: 10px; color: #777; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; margin-top: 14px; }
+  .action-card { background: rgba(255,255,255,0.03); border: 1px solid #222; border-radius: 8px; padding: 12px; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; }
+  .action-info .name { font-size: 13px; font-weight: 500; color: #f0f0f0; }
+  .action-info .desc { font-size: 11px; color: #555; margin-top: 2px; }
+  .btn { border: none; border-radius: 4px; padding: 5px 12px; font-size: 11px; cursor: pointer; }
+  .btn.run { background: rgba(0,149,120,0.2); border: 1px solid #009578; color: #009578; }
+  .btn.warn { background: rgba(186,117,23,0.2); border: 1px solid #BA7517; color: #BA7517; }
+  .btn.danger { background: rgba(226,75,74,0.15); border: 1px solid #E24B4A; color: #E24B4A; }
+  .log-feed { background: #0a0a0a; border: 1px solid #222; border-radius: 6px; padding: 8px; height: 120px; overflow-y: auto; font-family: monospace; font-size: 11px; color: #666; }
+  .sidebar h3 { font-size: 11px; color: #777; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+  .res-row { padding: 5px 0; border-bottom: 1px solid #1a1a1a; font-size: 11px; }
+  .outcome { font-weight: 700; }
+  .utt { color: #666; font-size: 10px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .nav-btn { width: 100%; background: rgba(255,255,255,0.03); border: 1px solid #333; border-radius: 5px; color: #aaa; padding: 6px; font-size: 11px; cursor: pointer; margin-top: 5px; text-align: center; }
+  .nav-btn:hover { border-color: #009578; color: #009578; }
+  .ts { font-size: 10px; color: #333; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <div class="primary">
+    <h2>Lab Actions</h2>
+
+    <div class="section-label">System Actions</div>
+
+    <div class="action-card">
+      <div class="action-info">
+        <div class="name">Rebuild Flask Container</div>
+        <div class="desc">Stop, rebuild and restart the main UI container</div>
+      </div>
+      <button class="btn warn" onclick="runAction('rebuild_flask','Rebuild flask-app container')">Rebuild</button>
+    </div>
+
+    <div class="action-card">
+      <div class="action-info">
+        <div class="name">Restart All Services</div>
+        <div class="desc">Restart all supervisord-managed processes</div>
+      </div>
+      <button class="btn warn" onclick="runAction('restart_services','Restart all outpost services via supervisord')">Restart</button>
+    </div>
+
+    <div class="action-card">
+      <div class="action-info">
+        <div class="name">Clear Blocked Queue</div>
+        <div class="desc">Review and release or discard blocked directives</div>
+      </div>
+      <button class="btn run" onclick="runAction('clear_blocked','Review and clear blocked directive queue')">Clear</button>
+    </div>
+
+    <div class="action-card">
+      <div class="action-info">
+        <div class="name">Prune Docker Images</div>
+        <div class="desc">Remove unused Docker images to free disk space</div>
+      </div>
+      <button class="btn run" onclick="runAction('prune_docker','Prune unused Docker images and volumes')">Prune</button>
+    </div>
+
+    <div class="action-card">
+      <div class="action-info">
+        <div class="name">Wake ROG Compiler</div>
+        <div class="desc">Send wake signal to ASUS ROG matrix compiler</div>
+      </div>
+      <button class="btn run" onclick="runAction('wake_rog','Wake ASUS ROG compiler node')">Wake</button>
+    </div>
+
+    <div class="action-card">
+      <div class="action-info">
+        <div class="name">Emergency Stop</div>
+        <div class="desc">Stop all running containers immediately</div>
+      </div>
+      <button class="btn danger" onclick="runAction('emergency_stop','Emergency stop all containers')">Stop All</button>
+    </div>
+
+    <div class="section-label">Action Log</div>
+    <div class="log-feed" id="log-feed">Waiting for actions...</div>
+  </div>
+
+  <!-- Sidebar: Profile resolutions -->
+  <div class="sidebar">
+    <h3>Profile — Recent</h3>
+    <div id="res-list"><div style="color:#444;font-size:11px">Loading...</div></div>
+
+    <div style="margin-top:12px">
+      <h3>Navigate</h3>
+      <button class="nav-btn" onclick="parent.changeIframe1('/dash_profile')">→ Profile</button>
+      <button class="nav-btn" onclick="parent.changeIframe1('/dash_office')">→ Office</button>
+    </div>
+    <div class="ts" id="sidebar-ts"></div>
+  </div>
+</div>
+
+<script>
+  const API = '{{ api_base }}';
+  let log = [];
+
+  function addLog(text) {
+    const ts = new Date().toLocaleTimeString();
+    log.push(`[${ts}] ${text}`);
+    const el = document.getElementById('log-feed');
+    el.textContent = log.slice(-12).join('\n');
+    el.scrollTop = el.scrollHeight;
+  }
+
+  async function runAction(id, utterance) {
+    addLog(`→ ${id}...`);
+    try {
+      const res = await fetch(`${API}/api/v1/directive`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          user_utterance: utterance,
+          source: 'javelin_lab_actions', urgency: 'high',
+          domain: 'homelab', virtue_tags: ['precision'], deadline: null
+        })
+      });
+      const data = await res.json();
+      if (res.ok) addLog(`✓ Queued — ${(data.directive_id||'').slice(0,8)}`);
+      else addLog(`⚠ ${data.detail||'error'}`);
+    } catch(e) { addLog(`⚠ ${e.message}`); }
+  }
+
+  async function loadResolutions() {
+    try {
+      const res = await fetch(`${API}/api/v1/system/resolutions`);
+      const data = await res.json();
+      const colors = { success:'#00c47a', failed:'#ff4d4d', aborted:'#BA7517' };
+      const el = document.getElementById('res-list');
+      if (!data.resolutions?.length) { el.innerHTML = '<div style="color:#444;font-size:11px">None yet</div>'; return; }
+      el.innerHTML = data.resolutions.slice(0,6).map(r => `
+        <div class="res-row">
+          <span class="outcome" style="color:${colors[r.outcome]||'#777'}">${r.outcome}</span>
+          <div class="utt">${(r.directive_raw||r.user_utterance||'').slice(0,40)}</div>
+        </div>`).join('');
+      document.getElementById('sidebar-ts').textContent = 'Updated: ' + new Date().toLocaleTimeString();
+    } catch(e) {}
+  }
+
+  loadResolutions();
+  setInterval(loadResolutions, 20000);
+</script>
+</body>
+</html>

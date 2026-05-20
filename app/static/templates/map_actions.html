@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Map Actions</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #111; color: #f0f0f0; font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; display: flex; height: 100vh; }
+  .layout { display: flex; flex: 1; overflow: hidden; }
+  .primary { flex: 1; padding: 16px; overflow-y: auto; border-right: 1px solid #222; }
+  .sidebar { width: 220px; padding: 12px; background: #0d0d0d; overflow-y: auto; flex-shrink: 0; }
+  h2 { font-size: 15px; font-weight: 600; margin-bottom: 12px; }
+  .section-label { font-size: 10px; color: #777; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; margin-top: 14px; }
+  .action-card { background: rgba(255,255,255,0.03); border: 1px solid #222; border-radius: 8px; padding: 12px; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; }
+  .a-info .name { font-size: 13px; font-weight: 500; color: #f0f0f0; }
+  .a-info .desc { font-size: 11px; color: #555; margin-top: 2px; }
+  .btn { border: none; border-radius: 4px; padding: 5px 12px; font-size: 11px; cursor: pointer; }
+  .btn.run { background: rgba(0,149,120,0.2); border: 1px solid #009578; color: #009578; }
+  .btn.lab { background: rgba(83,74,183,0.2); border: 1px solid #534AB7; color: #534AB7; }
+  .log-feed { background: #0a0a0a; border: 1px solid #222; border-radius: 6px; padding: 8px; height: 100px; overflow-y: auto; font-family: monospace; font-size: 11px; color: #666; }
+  .sidebar h3 { font-size: 11px; color: #777; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+  .build-item { padding: 5px 0; border-bottom: 1px solid #1a1a1a; font-size: 11px; color: #777; cursor: pointer; }
+  .build-item:hover { color: #534AB7; }
+  .nav-btn { width: 100%; background: rgba(255,255,255,0.03); border: 1px solid #333; border-radius: 5px; color: #aaa; padding: 6px; font-size: 11px; cursor: pointer; margin-top: 5px; text-align: center; }
+  .nav-btn:hover { border-color: #534AB7; color: #534AB7; }
+  .ts { font-size: 10px; color: #333; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <div class="primary">
+    <h2>Map Actions</h2>
+
+    <div class="section-label">Location Actions</div>
+    <div class="action-card">
+      <div class="a-info"><div class="name">Mark Current Location</div><div class="desc">Save current position to map with timestamp</div></div>
+      <button class="btn run" onclick="runAction('mark_location','Mark and save current GPS location to map')">Mark</button>
+    </div>
+    <div class="action-card">
+      <div class="a-info"><div class="name">Fetch InReach Position</div><div class="desc">Pull latest Garmin InReach satellite position</div></div>
+      <button class="btn run" onclick="runAction('fetch_inreach','Fetch latest Garmin InReach position data')">Fetch</button>
+    </div>
+    <div class="action-card">
+      <div class="a-info"><div class="name">Export Track Log</div><div class="desc">Export location history to JSON in Library</div></div>
+      <button class="btn run" onclick="runAction('export_track','Export location track log to library data store')">Export</button>
+    </div>
+
+    <div class="section-label">Deploy from Map</div>
+    <div class="action-card">
+      <div class="a-info"><div class="name">Deploy Location Monitor</div><div class="desc">Build and deploy a location tracking bot in Labs</div></div>
+      <button class="btn lab" onclick="parent.changeIframe3('/lab_build')">→ Lab Build</button>
+    </div>
+    <div class="action-card">
+      <div class="a-info"><div class="name">Weather Alert Bot</div><div class="desc">Deploy bot to monitor weather overlays and alert</div></div>
+      <button class="btn lab" onclick="parent.changeIframe3('/lab_build')">→ Lab Build</button>
+    </div>
+
+    <div class="section-label">Action Log</div>
+    <div class="log-feed" id="log-feed">Waiting for actions...</div>
+  </div>
+
+  <!-- Sidebar: Labs connection -->
+  <div class="sidebar">
+    <h3>Labs — Build</h3>
+    <div class="build-item" onclick="parent.changeIframe3('/lab_build')">Location Monitor Bot</div>
+    <div class="build-item" onclick="parent.changeIframe3('/lab_build')">Weather Alert Bot</div>
+    <div class="build-item" onclick="parent.changeIframe3('/lab_build')">InReach Relay Bot</div>
+    <div class="build-item" onclick="parent.changeIframe3('/lab_build')">Track Logger Bot</div>
+    <div style="margin-top:12px">
+      <h3>Navigate</h3>
+      <button class="nav-btn" onclick="parent.changeIframe3('/labs')">→ Labs</button>
+      <button class="nav-btn" onclick="parent.changeIframe3('/lab_containers')">→ Containers</button>
+    </div>
+    <div class="ts" id="sidebar-ts"></div>
+  </div>
+</div>
+
+<script>
+  const API = '{{ api_base }}';
+  let log = [];
+  function addLog(text) {
+    const ts = new Date().toLocaleTimeString();
+    log.push(`[${ts}] ${text}`);
+    const el = document.getElementById('log-feed');
+    el.textContent = log.slice(-10).join('\n');
+    el.scrollTop = el.scrollHeight;
+  }
+  async function runAction(id, utterance) {
+    addLog(`→ ${id}...`);
+    try {
+      const res = await fetch(`${API}/api/v1/directive`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_utterance: utterance, source: 'javelin_map_actions', urgency: 'medium', domain: 'personal', virtue_tags: ['precision'], deadline: null })
+      });
+      const data = await res.json();
+      if (res.ok) addLog(`✓ Queued — ${(data.directive_id||'').slice(0,8)}`);
+      else addLog(`⚠ ${data.detail||'error'}`);
+    } catch(e) { addLog(`⚠ ${e.message}`); }
+  }
+  document.getElementById('sidebar-ts').textContent = 'Updated: ' + new Date().toLocaleTimeString();
+</script>
+</body>
+</html>

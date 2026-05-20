@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Library</title>
+<link rel="stylesheet" href="/static/javelin.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #111; color: #f0f0f0;
+    font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif;
+    font-size: 13px; height: 100vh; display: flex; flex-direction: column;
+  }
+  .lib-header {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 12px; background: #0d0d0d;
+    border-bottom: 1px solid #222; flex-shrink: 0;
+  }
+  .lib-header h3 { font-size: 13px; font-weight: 600; flex: 1; }
+  .section-tabs {
+    display: flex; gap: 4px; padding: 5px 12px;
+    background: #111; border-bottom: 1px solid #1a1a1a; flex-shrink: 0;
+  }
+  .section-tab {
+    background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 4px;
+    color: #888; padding: 3px 12px; font-size: 11px; cursor: pointer;
+  }
+  .section-tab:hover { border-color: #534AB7; color: #534AB7; }
+  .section-tab.active { background: #534AB7; border-color: #534AB7; color: white; }
+  .content-area { flex: 1; overflow-y: auto; padding: 12px; }
+  .section { display: none; }
+  .section.visible { display: block; }
+  .section-label {
+    font-size: 10px; color: #777; text-transform: uppercase;
+    letter-spacing: 1px; margin-bottom: 8px; margin-top: 14px;
+  }
+  .domain-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px;
+  }
+  .domain-card {
+    background: rgba(255,255,255,0.03); border: 1px solid #222;
+    border-radius: 6px; padding: 10px; cursor: pointer; transition: border-color 0.15s;
+  }
+  .domain-card:hover { border-color: #534AB7; }
+  .domain-card.active { border-color: #534AB7; background: rgba(83,74,183,0.1); }
+  .domain-name { font-size: 12px; font-weight: 600; color: #ccc; }
+  .domain-count { font-size: 10px; color: #555; margin-top: 2px; }
+  .entry-row {
+    padding: 8px 0; border-bottom: 1px solid #1a1a1a;
+    display: flex; align-items: flex-start; gap: 8px;
+  }
+  .entry-title { font-size: 12px; color: #f0f0f0; flex: 1; }
+  .entry-source { font-size: 10px; color: #555; }
+  .entry-date { font-size: 10px; color: #444; white-space: nowrap; }
+  .add-form {
+    background: rgba(255,255,255,0.02); border: 1px solid #222;
+    border-radius: 6px; padding: 12px; margin-top: 12px;
+  }
+  input[type="text"], textarea, select {
+    width: 100%; background: #1a1a1a; border: 1px solid #333;
+    border-radius: 4px; color: #f0f0f0; padding: 6px 8px;
+    font-size: 12px; font-family: inherit; margin-bottom: 6px;
+  }
+  textarea { min-height: 60px; resize: vertical; }
+  .btn {
+    background: #534AB7; border: none; border-radius: 4px;
+    color: white; padding: 6px 14px; font-size: 12px; cursor: pointer;
+  }
+  .btn:hover { background: #6a62c4; }
+  .btn.green { background: #009578; }
+  .btn.green:hover { background: #007a62; }
+  .search-row { display: flex; gap: 6px; margin-bottom: 10px; }
+  .search-row input { flex: 1; margin-bottom: 0; }
+
+  /* AI section */
+  .ai-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ai-card {
+    background: rgba(83,74,183,0.06); border: 1px solid rgba(83,74,183,0.2);
+    border-radius: 6px; padding: 10px;
+  }
+  .ai-card h4 { font-size: 11px; color: #534AB7; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+  .tool-row { padding: 5px 0; border-bottom: 1px solid #1a1a1a; font-size: 11px; }
+  .tool-name { color: #ccc; font-weight: 500; }
+  .tool-stats { color: #555; font-size: 10px; }
+  .pattern-row { padding: 5px 0; border-bottom: 1px solid #1a1a1a; font-size: 11px; }
+  .self-row { display: flex; gap: 8px; padding: 4px 0; border-bottom: 1px solid #1a1a1a; font-size: 11px; }
+  .self-key { color: #534AB7; min-width: 140px; font-family: monospace; font-size: 10px; }
+  .self-val { color: #888; font-size: 10px; }
+  .svc-status { font-size: 10px; }
+  .empty { color: #444; font-size: 11px; padding: 8px 0; }
+  .err { color: #ff4d4d; font-size: 11px; margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<div class="lib-header">
+  <h3>Library</h3>
+  <span class="svc-status" id="svc-status" style="color:#555">● loading...</span>
+</div>
+
+<div class="section-tabs">
+  <div class="section-tab active" onclick="showSection('data')">Data</div>
+  <div class="section-tab" onclick="showSection('files')">Files</div>
+  <div class="section-tab" onclick="showSection('logs')">Logs</div>
+  <div class="section-tab" onclick="showSection('ai')">AI Memory</div>
+</div>
+
+<div class="content-area">
+
+  <!-- Data section -->
+  <div class="section visible" id="section-data">
+    <div class="section-label">Domains</div>
+    <div class="domain-grid" id="domain-grid">
+      <div class="empty">Loading...</div>
+    </div>
+
+    <div id="domain-entries-area" style="display:none">
+      <div class="section-label" id="domain-entries-label">Entries</div>
+      <div class="search-row">
+        <input type="text" id="entry-search" placeholder="Search entries...">
+        <button class="btn" onclick="searchEntries()">Search</button>
+      </div>
+      <div id="entries-list"><div class="empty">Select a domain above</div></div>
+
+      <div class="add-form">
+        <div class="section-label">Add Entry</div>
+        <input type="text" id="entry-title" placeholder="Title">
+        <textarea id="entry-content" placeholder="Content"></textarea>
+        <input type="text" id="entry-tags" placeholder="Tags (comma separated)">
+        <input type="text" id="entry-source" placeholder="Source (optional)">
+        <button class="btn green" onclick="addEntry()">Add Entry</button>
+        <div class="err" id="entry-err"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Files section -->
+  <div class="section" id="section-files">
+    <div class="section-label">Library Files</div>
+    <div class="search-row">
+      <input type="text" id="file-search" placeholder="Search files...">
+      <button class="btn" onclick="searchFiles()">Search</button>
+    </div>
+    <div id="files-list"><div class="empty">Loading...</div></div>
+  </div>
+
+  <!-- Logs section -->
+  <div class="section" id="section-logs">
+    <div class="section-label">System Logs</div>
+    <select id="log-source" onchange="loadLogs()" style="width:auto;margin-bottom:8px">
+      <option value="">All sources</option>
+      <option value="outpost_api">outpost_api</option>
+      <option value="javelin_stack">javelin_stack</option>
+      <option value="media_service">media_service</option>
+      <option value="spatial_service">spatial_service</option>
+      <option value="library_service">library_service</option>
+    </select>
+    <div id="logs-list"><div class="empty">Loading...</div></div>
+  </div>
+
+  <!-- AI Memory section -->
+  <div class="section" id="section-ai">
+    <div class="ai-grid">
+      <div class="ai-card">
+        <h4>Self Index</h4>
+        <div id="ai-self"><div class="empty">Loading...</div></div>
+      </div>
+      <div class="ai-card">
+        <h4>Tools</h4>
+        <div id="ai-tools"><div class="empty">Loading...</div></div>
+      </div>
+      <div class="ai-card">
+        <h4>Recent Patterns</h4>
+        <div id="ai-patterns"><div class="empty">Loading...</div></div>
+      </div>
+      <div class="ai-card">
+        <h4>Knowledge Base</h4>
+        <div id="ai-knowledge"><div class="empty">Loading...</div></div>
+        <div style="margin-top:8px">
+          <input type="text" id="knowledge-topic" placeholder="Topic" style="margin-bottom:4px">
+          <textarea id="knowledge-content" placeholder="Content" style="min-height:40px"></textarea>
+          <button class="btn green" style="width:100%" onclick="addKnowledge()">Add Knowledge</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const LIB = '/library-api';
+  let currentDomain = '';
+
+  function showSection(name) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('visible'));
+    document.querySelectorAll('.section-tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('section-' + name).classList.add('visible');
+    event.target.classList.add('active');
+    if (name === 'data') loadDomains();
+    if (name === 'files') loadFiles();
+    if (name === 'logs') loadLogs();
+    if (name === 'ai') loadAI();
+  }
+
+  async function loadDomains() {
+    try {
+      const res = await fetch(`${LIB}/data/domains`);
+      const data = await res.json();
+      const grid = document.getElementById('domain-grid');
+      grid.innerHTML = data.domains.map(d => `
+        <div class="domain-card ${currentDomain === d.domain ? 'active' : ''}"
+          onclick="selectDomain('${d.domain}')">
+          <div class="domain-name">${d.domain}</div>
+          <div class="domain-count">${d.entries} entries</div>
+        </div>`).join('');
+      document.getElementById('svc-status').textContent = '● library live';
+      document.getElementById('svc-status').style.color = '#00c47a';
+    } catch(e) {
+      document.getElementById('svc-status').textContent = '● library offline';
+      document.getElementById('svc-status').style.color = '#ff4d4d';
+    }
+  }
+
+  async function selectDomain(domain) {
+    currentDomain = domain;
+    document.getElementById('domain-entries-area').style.display = 'block';
+    document.getElementById('domain-entries-label').textContent = domain + ' — Entries';
+    loadDomains();
+    loadEntries();
+  }
+
+  async function loadEntries(search) {
+    if (!currentDomain) return;
+    try {
+      const url = search
+        ? `${LIB}/data/${currentDomain}/entries?search=${encodeURIComponent(search)}`
+        : `${LIB}/data/${currentDomain}/entries`;
+      const res = await fetch(url);
+      const data = await res.json();
+      const el = document.getElementById('entries-list');
+      if (!data.entries?.length) {
+        el.innerHTML = '<div class="empty">No entries yet — add one below</div>';
+        return;
+      }
+      el.innerHTML = data.entries.map(e => `
+        <div class="entry-row">
+          <div style="flex:1">
+            <div class="entry-title">${e.title}</div>
+            ${e.source ? `<div class="entry-source">${e.source}</div>` : ''}
+          </div>
+          <div class="entry-date">${e.created_at ? new Date(e.created_at).toLocaleDateString() : ''}</div>
+          <button onclick="deleteEntry('${e.id}')"
+            style="background:none;border:none;color:#444;cursor:pointer;font-size:11px">✕</button>
+        </div>`).join('');
+    } catch(e) {}
+  }
+
+  function searchEntries() {
+    loadEntries(document.getElementById('entry-search').value.trim());
+  }
+
+  async function addEntry() {
+    const title   = document.getElementById('entry-title').value.trim();
+    const content = document.getElementById('entry-content').value.trim();
+    const tags    = document.getElementById('entry-tags').value.split(',').map(t => t.trim()).filter(Boolean);
+    const source  = document.getElementById('entry-source').value.trim();
+    if (!title || !currentDomain) {
+      document.getElementById('entry-err').textContent = 'Title required and domain must be selected';
+      return;
+    }
+    try {
+      const res = await fetch(`${LIB}/data/${currentDomain}/entries`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, content, tags, source })
+      });
+      if (res.ok) {
+        document.getElementById('entry-title').value = '';
+        document.getElementById('entry-content').value = '';
+        document.getElementById('entry-tags').value = '';
+        document.getElementById('entry-source').value = '';
+        document.getElementById('entry-err').textContent = '';
+        loadEntries();
+        loadDomains();
+      }
+    } catch(e) {
+      document.getElementById('entry-err').textContent = e.message;
+    }
+  }
+
+  async function deleteEntry(id) {
+    try {
+      await fetch(`${LIB}/data/${currentDomain}/entries/${id}`, { method: 'DELETE' });
+      loadEntries();
+      loadDomains();
+    } catch(e) {}
+  }
+
+  async function loadFiles(search) {
+    try {
+      const url = search ? `${LIB}/files?search=${encodeURIComponent(search)}` : `${LIB}/files`;
+      const res = await fetch(url);
+      const data = await res.json();
+      const el = document.getElementById('files-list');
+      if (!data.files?.length) {
+        el.innerHTML = '<div class="empty">No files in library — add files to ~/outpost/data/library/files/</div>';
+        return;
+      }
+      el.innerHTML = data.files.map(f => `
+        <div class="entry-row">
+          <div style="flex:1">
+            <div class="entry-title">${f.name}</div>
+            <div class="entry-source">${f.type} · ${(f.size/1024).toFixed(1)}KB</div>
+          </div>
+          <div class="entry-date">${f.modified ? new Date(f.modified).toLocaleDateString() : ''}</div>
+          <a href="${LIB}/files/serve/${f.path}" target="_blank"
+            style="color:#534AB7;font-size:10px;text-decoration:none">open</a>
+        </div>`).join('');
+    } catch(e) {
+      document.getElementById('files-list').innerHTML = '<div class="empty">Library service offline</div>';
+    }
+  }
+
+  function searchFiles() {
+    loadFiles(document.getElementById('file-search').value.trim());
+  }
+
+  async function loadLogs() {
+    try {
+      const source = document.getElementById('log-source').value;
+      const url = source ? `${LIB}/logs?source=${source}&limit=50` : `${LIB}/logs?limit=50`;
+      const res = await fetch(url);
+      const data = await res.json();
+      const el = document.getElementById('logs-list');
+      if (!data.logs?.length) {
+        el.innerHTML = '<div class="empty">No logs available</div>';
+        return;
+      }
+      el.innerHTML = `<div style="background:#0a0a0a;border:1px solid #1a1a1a;border-radius:5px;padding:8px;font-family:monospace;font-size:10px;color:#666;max-height:400px;overflow-y:auto">` +
+        data.logs.map(l => `<div>[${l.source}] ${l.message}</div>`).join('') +
+        `</div>`;
+    } catch(e) {
+      document.getElementById('logs-list').innerHTML = '<div class="empty">Library service offline</div>';
+    }
+  }
+
+  async function loadAI() {
+    try {
+      const res = await fetch(`${LIB}/ai/context`);
+      const data = await res.json();
+
+      // Self index
+      const selfEl = document.getElementById('ai-self');
+      if (data.self) {
+        selfEl.innerHTML = Object.entries(data.self).map(([k, v]) =>
+          `<div class="self-row"><span class="self-key">${k}</span><span class="self-val">${v}</span></div>`
+        ).join('');
+      }
+
+      // Tools
+      const toolsEl = document.getElementById('ai-tools');
+      if (data.tools?.length) {
+        toolsEl.innerHTML = data.tools.map(t =>
+          `<div class="tool-row">
+            <div class="tool-name">${t.name}</div>
+            <div class="tool-stats">✓${t.success_count} ✗${t.failure_count} ${t.authorized ? '· authorized' : ''}</div>
+          </div>`
+        ).join('');
+      } else {
+        toolsEl.innerHTML = '<div class="empty">No tools registered yet</div>';
+      }
+
+      // Patterns
+      const patternsEl = document.getElementById('ai-patterns');
+      if (data.recent_patterns?.length) {
+        const colors = { success: '#00c47a', failed: '#ff4d4d', aborted: '#BA7517' };
+        patternsEl.innerHTML = data.recent_patterns.map(p =>
+          `<div class="pattern-row">
+            <span style="color:${colors[p.outcome]||'#777'};font-weight:700">${p.outcome}</span>
+            <span style="color:#666;font-size:10px;margin-left:6px">${(p.directive_raw||'').slice(0,40)}</span>
+          </div>`
+        ).join('');
+      } else {
+        patternsEl.innerHTML = '<div class="empty">No patterns yet</div>';
+      }
+
+      // Knowledge count
+      document.getElementById('ai-knowledge').innerHTML =
+        `<div style="font-size:11px;color:#555;margin-bottom:8px">${data.knowledge_entries} entries in knowledge base</div>`;
+      await loadKnowledge();
+
+    } catch(e) {
+      document.getElementById('ai-self').innerHTML = '<div class="empty">Library service offline</div>';
+    }
+  }
+
+  async function loadKnowledge() {
+    try {
+      const res = await fetch(`${LIB}/ai/knowledge?limit=5`);
+      const data = await res.json();
+      const el = document.getElementById('ai-knowledge');
+      const count = el.querySelector('div');
+      if (data.knowledge?.length) {
+        const list = data.knowledge.map(k =>
+          `<div style="padding:4px 0;border-bottom:1px solid #1a1a1a;font-size:11px">
+            <span style="color:#ccc">${k.topic}</span>
+            <span style="color:#555;font-size:10px;margin-left:6px">${(k.content||'').slice(0,40)}</span>
+          </div>`
+        ).join('');
+        el.innerHTML = (count ? count.outerHTML : '') + list;
+      }
+    } catch(e) {}
+  }
+
+  async function addKnowledge() {
+    const topic   = document.getElementById('knowledge-topic').value.trim();
+    const content = document.getElementById('knowledge-content').value.trim();
+    if (!topic) return;
+    try {
+      await fetch(`${LIB}/ai/knowledge`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ topic, content, source: 'user' })
+      });
+      document.getElementById('knowledge-topic').value = '';
+      document.getElementById('knowledge-content').value = '';
+      loadAI();
+    } catch(e) {}
+  }
+
+  // Init
+  loadDomains();
+</script>
+</body>
+</html>

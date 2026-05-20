@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Media Options</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #111; color: #f0f0f0; font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; display: flex; height: 100vh; }
+  .layout { display: flex; flex: 1; overflow: hidden; }
+  .primary { flex: 1; padding: 16px; overflow-y: auto; border-right: 1px solid #222; }
+  .sidebar { width: 220px; padding: 12px; background: #0d0d0d; overflow-y: auto; flex-shrink: 0; }
+  h2 { font-size: 15px; font-weight: 600; margin-bottom: 12px; }
+  .section-label { font-size: 10px; color: #777; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; margin-top: 14px; }
+  .option-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: rgba(255,255,255,0.03); border: 1px solid #222; border-radius: 6px; margin-bottom: 6px; }
+  .opt-label { font-size: 12px; color: #ccc; }
+  .opt-desc { font-size: 10px; color: #555; margin-top: 2px; }
+  .toggle { width: 36px; height: 20px; background: #333; border-radius: 10px; cursor: pointer; position: relative; transition: background 0.2s; flex-shrink: 0; }
+  .toggle.on { background: #009578; }
+  .toggle::after { content: ''; position: absolute; width: 16px; height: 16px; background: white; border-radius: 50%; top: 2px; left: 2px; transition: left 0.2s; }
+  .toggle.on::after { left: 18px; }
+  .sidebar h3 { font-size: 11px; color: #777; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+  .lib-item { padding: 5px 0; border-bottom: 1px solid #1a1a1a; font-size: 11px; color: #777; }
+  .nav-btn { width: 100%; background: rgba(255,255,255,0.03); border: 1px solid #333; border-radius: 5px; color: #aaa; padding: 6px; font-size: 11px; cursor: pointer; margin-top: 5px; text-align: center; }
+  .nav-btn:hover { border-color: #009578; color: #009578; }
+  .ts { font-size: 10px; color: #333; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <div class="primary">
+    <h2>Media Options</h2>
+
+    <div class="section-label">Playback</div>
+    <div class="option-row">
+      <div><div class="opt-label">Autoplay streams</div><div class="opt-desc">Start streams automatically on load</div></div>
+      <div class="toggle" onclick="this.classList.toggle('on')"></div>
+    </div>
+    <div class="option-row">
+      <div><div class="opt-label">Save to Library</div><div class="opt-desc">Auto-cache viewed media to data/cache</div></div>
+      <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+    </div>
+
+    <div class="section-label">Feeds</div>
+    <div class="option-row">
+      <div><div class="opt-label">Arduino sensor overlay</div><div class="opt-desc">Show physical environment data on media view</div></div>
+      <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+    </div>
+    <div class="option-row">
+      <div><div class="opt-label">FishWeather live feed</div><div class="opt-desc">Display weather map in media section</div></div>
+      <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+    </div>
+    <div class="option-row">
+      <div><div class="opt-label">Network event overlay</div><div class="opt-desc">Show live network events over media</div></div>
+      <div class="toggle" onclick="this.classList.toggle('on')"></div>
+    </div>
+
+    <div class="section-label">AI Integration</div>
+    <div class="option-row">
+      <div><div class="opt-label">AI media analysis</div><div class="opt-desc">Route media content to AI for analysis on demand</div></div>
+      <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+    </div>
+  </div>
+
+  <!-- Sidebar: Library connection -->
+  <div class="sidebar">
+    <h3>Library — Cache</h3>
+    <div class="lib-item">data/cache/ — media cache</div>
+    <div class="lib-item">data/logs/ — feed logs</div>
+    <div class="lib-item">data/apps/ — deployed feeds</div>
+    <div style="margin-top:12px">
+      <h3>Navigate</h3>
+      <button class="nav-btn" onclick="parent.changeIframe2('/library')">→ Library</button>
+      <button class="nav-btn" onclick="parent.changeIframe2('/lib_actions')">→ Actions</button>
+    </div>
+    <div class="ts" id="sidebar-ts"></div>
+  </div>
+</div>
+<script>
+  document.getElementById('sidebar-ts').textContent = 'Updated: ' + new Date().toLocaleTimeString();
+</script>
+</body>
+</html>

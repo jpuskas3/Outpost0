@@ -1,0 +1,27 @@
+# Secrets and keys
+wireguard/*.key
+wireguard/wg0.conf
+api/.env
+gateway/token.hash
+
+# Live operational data
+**/*.db
+ledger/
+logs/
+tmp/
+backups/
+
+# Python environments
+**/venv/
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+
+# macOS
+.DS_Store
+
+# Docker runtime
+.colima/
+
+# Node
+node_modules/

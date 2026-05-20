@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Map Key</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #111; color: #f0f0f0; font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; display: flex; height: 100vh; }
+  .layout { display: flex; flex: 1; overflow: hidden; }
+  .primary { flex: 1; padding: 16px; overflow-y: auto; border-right: 1px solid #222; }
+  .sidebar { width: 220px; padding: 12px; background: #0d0d0d; overflow-y: auto; flex-shrink: 0; }
+  h2 { font-size: 15px; font-weight: 600; margin-bottom: 12px; }
+  .section-label { font-size: 10px; color: #777; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; margin-top: 14px; }
+  .key-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: rgba(255,255,255,0.03); border: 1px solid #222; border-radius: 6px; margin-bottom: 6px; }
+  .key-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+  .key-label { font-size: 12px; color: #ccc; }
+  .key-desc { font-size: 10px; color: #555; margin-top: 1px; }
+  .sidebar h3 { font-size: 11px; color: #777; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+  .lib-item { padding: 5px 0; border-bottom: 1px solid #1a1a1a; font-size: 11px; color: #777; }
+  .nav-btn { width: 100%; background: rgba(255,255,255,0.03); border: 1px solid #333; border-radius: 5px; color: #aaa; padding: 6px; font-size: 11px; cursor: pointer; margin-top: 5px; text-align: center; }
+  .nav-btn:hover { border-color: #009578; color: #009578; }
+  .ts { font-size: 10px; color: #333; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <div class="primary">
+    <h2>Map Key Index</h2>
+
+    <div class="section-label">Network Nodes</div>
+    <div class="key-item"><div class="key-dot" style="background:#00c47a"></div><div><div class="key-label">Mac Mini — Primary Brain</div><div class="key-desc">10.0.0.170 — API, Redis, supervisord</div></div></div>
+    <div class="key-item"><div class="key-dot" style="background:#534AB7"></div><div><div class="key-label">ASUS ROG — Compiler</div><div class="key-desc">10.0.0.129 — Matrix compilation, GPU</div></div></div>
+    <div class="key-item"><div class="key-dot" style="background:#BA7517"></div><div><div class="key-label">Samsung — Gateway</div><div class="key-desc">10.0.0.130 — Public bridge (pending)</div></div></div>
+    <div class="key-item"><div class="key-dot" style="background:#009578"></div><div><div class="key-label">Arduino — Sensor</div><div class="key-desc">USB serial — reflective filter</div></div></div>
+
+    <div class="section-label">Environmental</div>
+    <div class="key-item"><div class="key-dot" style="background:#4a9eff"></div><div><div class="key-label">Water Bodies</div><div class="key-desc">Lakes, rivers, coastal areas</div></div></div>
+    <div class="key-item"><div class="key-dot" style="background:#ff9f4a"></div><div><div class="key-label">Wind Direction</div><div class="key-desc">Live wind overlay from FishWeather</div></div></div>
+    <div class="key-item"><div class="key-dot" style="background:#ff4a4a"></div><div><div class="key-label">Alert Zones</div><div class="key-desc">Weather warnings, high activity areas</div></div></div>
+
+    <div class="section-label">Activity</div>
+    <div class="key-item"><div class="key-dot" style="background:#e040fb"></div><div><div class="key-label">InReach Position</div><div class="key-desc">Garmin satellite device last known location</div></div></div>
+    <div class="key-item"><div class="key-dot" style="background:#ffeb3b"></div><div><div class="key-label">Marked Locations</div><div class="key-desc">User-defined points of interest</div></div></div>
+  </div>
+
+  <!-- Sidebar: Library index -->
+  <div class="sidebar">
+    <h3>Library — Index</h3>
+    <div class="lib-item">Location data → data/cache</div>
+    <div class="lib-item">Map configs → data/apps</div>
+    <div class="lib-item">Track logs → data/logs</div>
+    <div style="margin-top:12px">
+      <h3>Navigate</h3>
+      <button class="nav-btn" onclick="parent.changeIframe2('/library')">→ Library</button>
+      <button class="nav-btn" onclick="parent.changeIframe6('/map_overlays')">→ Overlays</button>
+    </div>
+    <div class="ts" id="sidebar-ts"></div>
+  </div>
+</div>
+<script>
+  document.getElementById('sidebar-ts').textContent = 'Updated: ' + new Date().toLocaleTimeString();
+</script>
+</body>
+</html>
