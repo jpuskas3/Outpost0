@@ -1,0 +1,19 @@
+[package]
+name    = "outpost_kernel"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+serde       = { version = "1", features = ["derive"] }
+serde_json  = "1"
+tokio       = { version = "1", features = ["full"] }
+anyhow      = "1"
+sha2        = "0.10"
+arrow2      = "52"
+tracing     = "0.1"
+tracing-subscriber = "0.3"
+redis       = { version = "0.25", features = ["tokio-comp"] }
+
+[[bin]]
+name = "outpost_kernel"
+path = "src/main.rs"

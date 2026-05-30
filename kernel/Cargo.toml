@@ -1,0 +1,3 @@
+[workspace]
+members = ["outpost_kernel"]
+resolver = "2"

@@ -1,27 +1,33 @@
-# Secrets and keys
-wireguard/*.key
+# Secrets — never commit
+api/core/identity_files/core.json
+api/core/identity_files/character.json
+api/core/identity_files/network.json
 wireguard/wg0.conf
-api/.env
-gateway/token.hash
+samsung/.env
+samsung/token.hash
+samsung/logs/
 
-# Live operational data
-**/*.db
-ledger/
-logs/
-tmp/
-backups/
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
 
-# Python environments
-**/venv/
-**/__pycache__/
-**/*.pyc
-**/*.pyo
+# Rust build output
+kernel/target/
+
+# Compiled assets
+*.o
+*.so
+*.exe
+
+# Env files
+.env
+*.env
+
+# Logs
+*.log
+ddns/update.log
 
 # macOS
 .DS_Store
-
-# Docker runtime
-.colima/
-
-# Node
-node_modules/
