@@ -1,0 +1,8 @@
+[package]
+name = "kernel"
+edition.workspace = true
+version.workspace = true
+[dependencies]
+qsqrt5 = { path = "../qsqrt5" }
+tables = { path = "../tables" }
+verifier = { path = "../verifier" }

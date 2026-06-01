@@ -1,0 +1,4 @@
+[package]
+name = "qsqrt5"
+edition.workspace = true
+version.workspace = true

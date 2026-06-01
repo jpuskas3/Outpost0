@@ -1,0 +1,7 @@
+[workspace]
+resolver = "2"
+members = ["crates/qsqrt5", "crates/tables", "crates/verifier", "crates/kernel"]
+
+[workspace.package]
+edition = "2021"
+version = "0.1.0"

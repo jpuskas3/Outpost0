@@ -1,0 +1,6 @@
+[package]
+name = "tables"
+edition.workspace = true
+version.workspace = true
+[dependencies]
+qsqrt5 = { path = "../qsqrt5" }
